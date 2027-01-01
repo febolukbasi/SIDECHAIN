@@ -8,6 +8,7 @@ signal import_failed(reason: String)
 signal challenged(data: Dictionary)
 
 const INCLUDED := {
+	all_of_halcyon = "All of Halcyon",
 	undertow = "Undertow", redline_ritual = "Redline Ritual", last_train_to_halcyon = "Last Train to Halcyon",
 	concrete_bloom = "Concrete Bloom", slow_weather = "Slow Weather", loose_bolts = "Loose Bolts",
 }

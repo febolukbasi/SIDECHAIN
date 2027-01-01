@@ -33,6 +33,20 @@ func _ready() -> void:
 				await save("%s/garage_%d_%s" % [args[0], i, args[i]])
 				g.queue_free()
 				await get_tree().process_frame
+		"story":
+			# Nothing for the chapter list, or a street chapter's number (from 0)
+			var node: Node = StoryScreen.new()
+			if args.size() > 2:
+				node = StoryDrive.new()
+				(node as StoryDrive).chapter = int(args[2])
+			add_child(node)
+			RenderingServer.render_loop_enabled = args.size() <= 2
+			for i in 150 if args.size() > 2 else 6:
+				await get_tree().process_frame
+			RenderingServer.render_loop_enabled = true
+			for i in 4:
+				await get_tree().process_frame
+			await save("%s/story_%s" % [args[0], args[2] if args.size() > 2 else "list"])
 		"place":
 			# raceway or playground, then x,y,z,heading,tilt for a drone; "car" for the player's own view
 			var d: DrivePlace = Raceway.new() if args[2] == "raceway" else Playground.new()

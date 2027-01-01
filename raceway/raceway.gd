@@ -132,7 +132,7 @@ func _field() -> void:
 	var list := rival_builds
 	if list.is_empty():
 		for i in RIVALS.size():
-			list.append([RIVALS[i], CarBuild.stock(["sports", "hatch", "muscle", "coupe", "sedan"][i]), [0.72, 0.9, 1.1][skill] * (1.0 - i * 0.025)])
+			list.append([RIVALS[i], CarBuild.stock(["proto", "hatch", "sports", "sedan", "muscle"][i]), [0.72, 0.9, 1.1][skill] * (1.0 - i * 0.025)])
 	for i in list.size():
 		var r := AiCar.new(list[i][1], list[i][0])
 		add_child(r)

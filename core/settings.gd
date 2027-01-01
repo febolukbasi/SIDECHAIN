@@ -64,7 +64,6 @@ const BINDINGS := {
 	shift_up = [[KEY_E], [JOY_BUTTON_RIGHT_SHOULDER], []],
 	shift_down = [[KEY_Q], [JOY_BUTTON_LEFT_SHOULDER], []],
 	rewind = [[KEY_Z, KEY_BACKSPACE], [JOY_BUTTON_DPAD_LEFT], []],
-	talk = [[KEY_T], [JOY_BUTTON_LEFT_STICK], []],
 	repair = [[KEY_V], [JOY_BUTTON_DPAD_DOWN], []],
 	horn = [[KEY_H], [JOY_BUTTON_LEFT_STICK], []],
 	radio_next = [[KEY_N], [JOY_BUTTON_DPAD_RIGHT], []],

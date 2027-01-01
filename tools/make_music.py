@@ -465,17 +465,93 @@ def loose_bolts():
     return s.finish(0.5, 0.12, 1.05)
 
 
-TRACKS = {"Undertow": undertow, "Redline Ritual": redline, "Last Train to Halcyon": last_train,
+DISTRICTS = ["oldtown", "downtown", "hillside", "harbor", "highway", "raceway"]
+
+
+def all_of_halcyon(sections=None):
+    """Every district's sound in one key and tempo. Each part name is a district."""
+    every = " ".join(DISTRICTS)
+    s = Song("All of Halcyon", 116, sections or [
+        (4, "hillside"), (8, "hillside oldtown"), (8, "hillside oldtown raceway"), (4, "hillside raceway build rise"),
+        (16, "downtown harbor oldtown highway"), (8, "hillside raceway"), (4, "hillside raceway build rise"),
+        (24, every), (4, "hillside")], 88)
+    chords = [(45, [57, 60, 64, 67, 72]), (41, [57, 60, 65, 69, 72]), (36, [55, 60, 64, 67, 74]), (43, [55, 59, 62, 67, 74])]
+    line = [0, None, 12, 0, 7, None, 0, 10, None, 0, 12, None, 7, 0, None, 7]
+    tune = [(0, 76, 6), (6, 74, 2), (8, 72, 4), (12, 74, 4), (16, 76, 6), (22, 79, 2), (24, 74, 8)]
+    for bar in range(s.bars):
+        p, (i, total) = s.parts[bar], s.place[bar]
+        root, notes = chord_at(chords, bar)
+        step = lambda x: s.time(bar, x)
+        if "oldtown" in p:
+            for x, n in enumerate(line):
+                if n is not None:
+                    s.acid(step(x), step(x + 0.9) - step(x), root + n, 0.8, 0.5 + 0.4 * np.sin((bar * 16 + x) / 21))
+        if "downtown" in p:
+            for x in (0, 4, 8, 12):
+                s.kick(step(x), 1.0, 50, 190, 0.28)
+            for x in (2, 5, 11, 14):
+                for n in notes[:4]:
+                    s.pluck(step(x), n + 12, 0.4, 0.14, 0, 3.0, "stab")
+        if "hillside" in p:
+            s.pad(step(0), step(16) - step(0), notes, 1.0, 1500, 0.3)
+            for x in (0, 5, 11):
+                s.pluck(step(x), notes[(x + bar) % 5] + 24, 0.5, 1.0, 0.5 * np.sin(x + bar), 1.2, "bell")
+        if "harbor" in p:
+            s.sub(step(0), step(7) - step(0), root - 12 if root > 40 else root, 0.9)
+            for k, x in enumerate((0, 6, 10)):
+                s.reese(step(x), step(x + 3.4) - step(x), root, 0.9, (2, 4, 3)[k] * 116 / 60, 2.2, 1300)
+        if "highway" in p:
+            for x in (4, 12):
+                s.snare(step(x), 0.9, 200, 0.2)
+            for x in range(16):
+                s.hat(step(x), 0.9 if x % 4 == 2 else 0.35, 0.03, 0.2 * np.sin(x))
+            for x in (7, 9, 15):
+                s.snare(step(x), 0.16, 235, 0.07)
+        if "raceway" in p:
+            for x in range(16):
+                s.pluck(step(x), notes[[0, 2, 1, 3][x % 4]] + 12, 0.5, 0.16, 0.5 * np.sin(x), 2.4, "arp")
+            if bar % 2 == 0:
+                for x, n, d in tune:
+                    s.lead(step(x), step(x + d) - step(x), n, 0.8)
+        if "build" in p:
+            for x in range(0, 16, [4, 4, 2, 1][min(i, 3)]):
+                s.snare(step(x), 0.3 + 0.1 * i, 220, 0.08)
+        if "rise" in p and i == 0:
+            s.riser(step(0), s.time(bar + total))
+        if i == 0 and "downtown" in p and not sections:
+            s.impact(step(0))
+    return s.finish(0.5, 0.16)
+
+
+def stem(district):
+    """One district's part as a seamless 16-bar loop. What rings past the end wraps to the start."""
+    mix = all_of_halcyon([(32, district)])
+    half = int(round(16 * 4 * 60 / 116 * SR))
+    before = mix[half - 441:half].copy()
+    mix = mix[half:2 * half]  # The second pass already contains the first one's tails.
+    fade = np.linspace(0, 1, 441)[:, None]
+    mix[-441:] = mix[-441:] * (1 - fade) + before * fade  # So the end runs straight into the start.
+    path = OUT / "stems" / (district + ".ogg")
+    path.parent.mkdir(exist_ok=True)
+    write(path, mix * 0.5)  # Six of these play at once.
+    return f"stem {district}: {len(mix) / SR:.2f} s, seam {np.abs(mix[0] - mix[-1]).max():.3f}"
+
+
+TRACKS = {"All of Halcyon": all_of_halcyon, "Undertow": undertow, "Redline Ritual": redline, "Last Train to Halcyon": last_train,
           "Concrete Bloom": concrete_bloom, "Slow Weather": slow_weather, "Loose Bolts": loose_bolts}
+
+
+def write(path, mix):
+    with sf.SoundFile(path, "w", SR, 2, format="OGG", subtype="VORBIS") as f:
+        for i in range(0, len(mix), SR):  # libsndfile crashes on very long single Vorbis writes.
+            f.write(mix[i:i + SR])
 
 
 def render(name):
     mix = TRACKS[name]()
     assert np.isfinite(mix).all()
     path = OUT / (name.lower().replace(" ", "_") + ".ogg")
-    with sf.SoundFile(path, "w", SR, 2, format="OGG", subtype="VORBIS") as f:
-        for i in range(0, len(mix), SR):  # libsndfile crashes on very long single Vorbis writes.
-            f.write(mix[i:i + SR])
+    write(path, mix)
     rms = 20 * np.log10(np.sqrt((mix ** 2).mean()))
     return f"{name}: {len(mix) / SR:.0f} s, {rms:.1f} dB RMS, {path.stat().st_size / 1e6:.1f} MB"
 
@@ -485,3 +561,6 @@ if __name__ == "__main__":
     with Pool(3) as pool:
         for line in pool.imap(render, sys.argv[1:] or list(TRACKS)):
             print(line, flush=True)
+        if "All of Halcyon" in sys.argv[1:] or not sys.argv[1:]:
+            for line in pool.imap(stem, DISTRICTS):
+                print(line, flush=True)

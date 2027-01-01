@@ -24,6 +24,10 @@ var dark := 0.0
 var wet := 0.0
 var midnight := false ## A relaxing drive along a scenic loop.
 var district := ""
+## [hour, weather, traffic] for outings with their own sky, instead of the player's choices.
+var look := []
+var chase := 0.0 ## Meters per second of a pursuit; 0 for friendly company.
+var host := RadioHost.new()
 var _sky_wait := 0.0
 var _share_wait := 0.0
 var _trail := PackedVector3Array()
@@ -54,13 +58,13 @@ func _on_road(near: Vector3) -> Transform3D:
 
 
 func _build() -> void:
-	hour = start_hour
-	weather = start_weather
+	hour = look[0] if look else start_hour
+	weather = look[1] if look else start_weather
 	add_child(city)
 	traffic.city = city
 	traffic.player = car
 	traffic.follower = Net.online() and not Net.hosting()
-	traffic.amount = traffic_level
+	traffic.amount = look[2] if look else traffic_level
 	walkers.city = city
 	walkers.player = car
 	radio.car = car
@@ -72,6 +76,11 @@ func _build() -> void:
 		map.add_road(e.points, e.width)
 	map.car = car
 	layer.add_child(map)
+	layer.add_child(host)
+	drifted.connect(func(points: int) -> void: host.notice("drift" if points > 900 else "small drift"))
+	car.crashed.connect(func(force: float, _push: Vector3) -> void:
+		if force > 7.0:
+			host.notice("crash"))
 	actions = {"Places": _places, "View from above": _from_above, "Clear paint": paint.clear}
 	Net.world_event.connect(_on_event)
 	Net.traffic_moved.connect(traffic.receive)
@@ -80,16 +89,14 @@ func _build() -> void:
 
 func _ready() -> void:
 	if midnight:
-		start_hour = 23.3
-		start_weather = [0, 0, 2, 3].pick_random()
-		traffic_level = 1
-		time_flows = false
+		look = [23.3, [0, 0, 2, 3].pick_random(), 1]
 	super()
 	add_child(traffic)
 	add_child(walkers)
 	if others:
 		traffic.friends.assign(others.cars.values())
-	set_convoy(friends_ride)
+	if look.is_empty() or midnight:
+		set_convoy(friends_ride)
 	if not Net.online() or Net.hosting():
 		radio.tune(1)
 	if midnight:
@@ -109,7 +116,7 @@ func _options() -> Control:
 	var host := not Net.online() or Net.hosting()
 	var rows: Array = []
 	if host:
-		rows.append(Ui.row([Ui.label("Traffic"), Ui.options(["None", "Low", "Normal", "Rush hour"], traffic_level, func(i: int) -> void:
+		rows.append(Ui.row([Ui.label("Traffic"), Ui.options(["None", "Low", "Normal", "Rush hour"], traffic.amount, func(i: int) -> void:
 			traffic_level = i
 			traffic.set_amount(i)
 			_share()),
@@ -261,20 +268,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # The goose, the convoy, and the scenic route
 
-func set_convoy(count: int) -> void:
-	friends_ride = count
+func set_convoy(count: int, remember := true) -> void:
+	if remember:
+		friends_ride = count
 	while _convoy.size() > count:
 		_convoy.pop_back().queue_free()
 	var names := ["Mika", "Odd", "Juno", "Tamsin"]
 	while _convoy.size() < count:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 900 + _convoy.size()
-		var c := AiCar.new(CarBuild.shuffled(rng), names[_convoy.size()])
+		var c := AiCar.new(CarBuild.shuffled(rng) if chase == 0.0 else _patrol(), names[_convoy.size()] if chase == 0.0 else "Stillwater")
 		c.spec = CarBuild.stock(["sports", "coupe", "hatch", "muscle"][_convoy.size()]).make_spec(true)
 		add_child(c)
 		_convoy.append(c)
-		c.reset(car.global_transform.translated_local(Vector3(0, 0.2, 9.0 * _convoy.size())))
+		c.reset(car.global_transform.translated_local(Vector3(0, 0.2, 9.0 * _convoy.size() + (25.0 if chase > 0.0 else 0.0))))
 	_extras()
+
+
+## Stillwater's cars: white, silent, and terribly polite.
+static func _patrol() -> CarBuild:
+	var b := CarBuild.stock("proto")
+	b.colors.merge({paint = "eef2f4", glow = "7fd4ff"}, true)
+	return b
 
 
 func _extras() -> void:
@@ -307,6 +322,10 @@ func _run_convoy() -> void:
 		var gap := c.global_position.distance_to(car.global_position) - 11.0 * (i + 1)
 		c.driver.top = maxf(car.speed + gap * 0.5, 0.0)
 		c.go = gap > 1.0
+		if chase > 0.0:
+			var away := c.global_position.distance_to(car.global_position)
+			c.driver.top = chase + maxf(away - 45.0, 0.0) * 0.35
+			c.go = true
 		if gap > 130.0 and _trail.size() > 30:
 			c.driver.place(c, _trail.size() - 12 - i * 3)
 
@@ -326,7 +345,7 @@ func summon_goose() -> void:
 		if d > 500.0 and d < 1100.0:
 			far = n
 			break
-	var way := city.map.route(from.b, maxi(far, 0))
+	var way := city.map.line([from.b, maxi(far, 0)])
 	if far < 0 or way.size() < 2:
 		_goose.queue_free()
 		_goose = null
@@ -337,12 +356,7 @@ func summon_goose() -> void:
 	while at < from.points.size() and from.along[at] < here[1] + 8.0:
 		at += 1
 	line.append_array(from.points.slice(at))
-	for i in way.size() - 1:
-		var e := city.map.edge_between(way[i], way[i + 1])
-		var pts := e.points.duplicate()
-		if e.b == way[i]:
-			pts.reverse()
-		line.append_array(pts)
+	line.append_array(way)
 	_goose.driver.lane = 2.5
 	_goose.driver.skill = 1.15
 	_goose.driver.follow(line)
@@ -350,6 +364,7 @@ func summon_goose() -> void:
 	_goal = line[-1]
 	map.route = line
 	map.marks = {_goal: Color("ff8a1e")}
+	host.notice("goose")
 	Game.sfx.play("honk")
 	hud.say("HONK.\nThe goose wants to race. Follow the orange line.", 5)
 	_extras()
@@ -394,18 +409,7 @@ func _scenic_route() -> void:
 		return e.b)
 	stops.shuffle()
 	var here: CityMap.Edge = city.map.edges[city.map.nearest(car.global_position.x, car.global_position.z)[0]]
-	var from := here.b
-	var line := PackedVector3Array()
-	for s: int in stops + [here.b]:
-		var way := city.map.route(from, s)
-		for i in way.size() - 1:
-			var e := city.map.edge_between(way[i], way[i + 1])
-			var pts := e.points.duplicate()
-			if e.b == way[i]:
-				pts.reverse()
-			line.append_array(pts)
-		from = s
-	map.route = line
+	map.route = city.map.line([here.b] + stops + [here.b])
 
 
 func _physics_process(dt: float) -> void:
@@ -427,7 +431,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	var eye := get_viewport().get_camera_3d().global_position
-	if time_flows:
+	if time_flows and look.is_empty():
 		hour = fposmod(hour + dt / 90.0, 24.0) # A day takes 36 minutes.
 	wet = move_toward(wet, 1.0 if weather == 2 else 0.0, dt * 0.15)
 	_sky_wait -= dt
@@ -448,6 +452,7 @@ func _look_around() -> void:
 	if now != district:
 		district = now
 		hud.say(CityMap.DISTRICTS[now].name, 2.5)
+		host.notice(now)
 	radio.echo = 0.0
 	for e in city.map.edges:
 		if e.tunnel.x >= 0.0:

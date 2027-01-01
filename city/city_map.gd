@@ -288,6 +288,28 @@ func route(from: int, to: int) -> Array:
 	return path
 
 
+## The road through a list of nodes, as one line.
+func line(stops: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for s in stops.size() - 1:
+		var way := route(stops[s], stops[s + 1])
+		for i in way.size() - 1:
+			var e := edge_between(way[i], way[i + 1])
+			var pts := e.points.duplicate()
+			if e.b == way[i]:
+				pts.reverse()
+			out.append_array(pts if out.is_empty() else pts.slice(1))
+	return out
+
+
+func nearest_node(p: Vector3) -> int:
+	var best := 0
+	for n in nodes.size():
+		if Vector2(nodes[n].x - p.x, nodes[n].z - p.z).length() < Vector2(nodes[best].x - p.x, nodes[best].z - p.z).length():
+			best = n
+	return best
+
+
 func edge_between(a: int, b: int) -> Edge:
 	for i: int in links[a]:
 		if edges[i].a == b or edges[i].b == b:

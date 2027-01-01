@@ -1,30 +1,33 @@
 # Status
 
-**Now:** steps 0 and 1 are built. Waiting at the step 1 gate: the owner says drifting feels good.
-**Next:** step 2, `SongClock`, test sounds, and calibration (`PLAN.md` section 4).
+**Now:** every mode in the brief has a first playable version. The owner has not driven it yet, so feel, sound and balance are unproven.
+**Next:** the owner's feedback, then the missing list below.
 
-## Done
-- Godot 4.8 project, Jolt at 120 Hz, Windows export (builds without errors; the .exe has never been run).
-- Custom car: suspension, combined-slip tires, weight transfer, clutch, gears, handbrake. Drift and Street styles.
-- Seven driving cameras, photo camera, tuning and settings menu, smoke, skid marks, generated sounds.
-- Tests: acceleration, braking, top speed, cornering, four drift entries, held drifts with analog and
-  key-style input, flicks, recovery, repeatability, inputs, menu, damaged save data.
+## Checked automatically
+Driving, controls, garage, songs and beat detection, roads, full song runs, editor and practice tools, city, racetrack,
+playground, a five-copy online rhythm round on one computer, and every story street chapter by a simulated driver.
+The packaged game boots on Linux through its data file; the Windows program itself has never been run.
+
+## Missing
+- Voice chat.
+- Graphics presets (single settings exist). Volumes for city and other players.
+- A visible rooftop stage in the concert chapter.
+- From the idea list: car wash and dyno minigames, goose escalation, half-time to double-time at the drop, double drop.
+
+## Built but not tested
+- City, racetrack and playground shared between several players.
+- Play over the real internet, and automatic router setup.
+- Real controllers, vibration, real sound, and frame rate on a graphics card.
+- Story chapters played as songs or the race, from start to the story screen.
+
+## For the owner to decide: reaching friends behind strict routers
+A relay needs an account and maybe money. Options to price: Steam (app fee, relay included, best fit with voice and invites)
+or a small rented server running a relay. Room Stream sends about one song file per friend, so it is the main data cost.
 
 ## Decisions
-- Countersteer help turns the front wheels toward where the front axle is moving. Slides still come only
-  from tire forces; Stability is the one added outside torque, and can be 0.
-- The menu pauses the game, so the arrow keys can move sliders.
-- Gears follow road speed, not wheelspin, so the gearbox doesn't hunt mid-drift.
-
-## Not done yet from step 1
-- Button remapping screen. Crash damage and repair (garage step); only reset exists.
-
-## Only the owner can check
-- How driving feels, on controller and on keyboard. Vibration.
-- How the engine, tires, and wind sound. They were generated and never heard.
-- Frame rate on a real graphics card, and that the Windows .exe starts.
-- Comfort of camera motion and shake.
+- Countersteer help turns the front wheels toward where the front axle moves. Slides come only from tire forces; Stability is the one added torque.
+- Gears follow road speed, not wheelspin. The menu pauses solo play only.
+- Edited songs get their own leaderboard. Rewound or looped runs aren't ranked.
 
 ## Known limits
-- Jolt's infinite ground plane really ends about 1 km out. Use real ground shapes.
 - Chase cameras can pass through walls.

@@ -47,6 +47,7 @@ func home() -> void:
 	var first := Ui.button("Play a song", songs)
 	var items: Array = [Ui.label("SIDECHAIN", 84), Ui.label("drift between the beats", 22, Color(1, 1, 1, 0.55)), Ui.label("", 20), first,
 		Ui.button("Quick play", quick_play),
+		Ui.button("Story", func() -> void: Game.show_screen(StoryScreen.new())),
 		Ui.button("Daily road", daily),
 		Ui.button("Infinite", infinite),
 		Ui.button("Cruise the city", func() -> void: Game.show_screen(Cruise.new())),

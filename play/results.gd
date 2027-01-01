@@ -41,7 +41,13 @@ func _ready() -> void:
 			left.add_child(Ui.label("%d.  %07d   %s   %.1f%%   %s" % [n, e.score, e.grade, e.accuracy * 100, e.get("date", "")], 18, Ui.WARM if n == rank else Color(1, 1, 1, 0.7)))
 	var again := Ui.button("Again", run.restart)
 	var buttons := [again]
-	if not infinite:
+	if run.mission >= 0:
+		var won: bool = summary.accuracy >= Story.CHAPTERS[run.mission].need and not run.practiced
+		left.add_child(Ui.label("Chapter cleared" if won else "Not this time. " + Story.goal_text(Story.CHAPTERS[run.mission]), 26, Ui.WARM))
+		var next := Ui.button("Continue" if won else "Back to the story", Story.finish.bind(run.mission, won))
+		buttons = [next, again] if won else [again, next]
+		again = buttons[0]
+	elif not infinite:
 		if not run.practiced and not run.challenge:
 			buttons.append(Ui.button("Save challenge", func() -> void:
 				var file := Challenge.save(run, summary.score)

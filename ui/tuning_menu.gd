@@ -165,7 +165,7 @@ func _page(title: String, target: Object, buttons: Dictionary) -> void:
 
 const ACTIONS := {throttle = "Throttle", brake = "Brake, reverse", steer_left = "Steer left", steer_right = "Steer right", handbrake = "Handbrake", clutch = "Clutch kick",
 	shift_up = "Gear up", shift_down = "Gear down", camera_next = "Next camera", rear_view = "Rear view", photo_mode = "Photo camera", reset_car = "Reset car",
-	repair = "Quick repair", horn = "Horn", radio_next = "Radio next", radio_back = "Radio back", rewind = "Drift rewind", talk = "Push to talk", menu = "This menu"}
+	repair = "Quick repair", horn = "Horn", radio_next = "Radio next", radio_back = "Radio back", rewind = "Drift rewind", menu = "This menu"}
 
 var _listening := ""
 var _listen_button: Button

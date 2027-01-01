@@ -14,8 +14,10 @@ var station := 1
 var key := ""
 var rate := 1.0
 var energy := 0.3
+var beat := 0.0
 var car: Car
 var echo := 0.0
+var drift_only := false ## The old radio in the story: it only comes through while you drift.
 var _list: Array = []
 var _beats := PackedFloat32Array()
 var _energy: Array = []
@@ -54,6 +56,25 @@ func tune(to: int) -> void:
 			share()
 		return
 	_next(all[station].name)
+
+
+## Plays one song, or `stream` with a steady beat, until told otherwise.
+func play_only(song: String, stream: AudioStream = null, bpm := 120.0) -> void:
+	_list = [song] if stream == null else []
+	station = -1
+	if stream == null:
+		_next()
+		return
+	key = song
+	_silence()
+	clock = SongClock.new()
+	clock.free_running = true # Loops, so the playing position says nothing about song time.
+	add_child(clock)
+	clock.start(stream, 3600.0, 0.0)
+	clock.player.play()
+	for i in int(3600.0 * bpm / 60.0):
+		_beats.append(i * 60.0 / bpm)
+	_energy = []
 
 
 func _silence() -> void:
@@ -121,7 +142,7 @@ func follow(data: Array) -> void:
 
 func _process(dt: float) -> void:
 	var pulse := 0.0
-	var beat := 0.0
+	beat = 0.0
 	if clock and clock.running and _beats.size() > 1:
 		var t := clock.time * clock.rate
 		var i := clampi(_beats.bsearch(t) - 1, 0, _beats.size() - 2)
@@ -137,6 +158,9 @@ func _process(dt: float) -> void:
 	Game.set_song_look(Game.song_color(key) if key else Color("ffb36b"), energy)
 	# Softer when parked, echoing in tunnels.
 	if car:
-		_open = move_toward(_open, 1.0 if car.speed > 2.0 else 0.72, dt * 0.5)
+		if drift_only:
+			_open = move_toward(_open, 1.0 if absf(car.drift_angle) > 0.2 and car.speed > 6.0 else 0.0, dt * 3.0)
+		else:
+			_open = move_toward(_open, 1.0 if car.speed > 2.0 else 0.72, dt * 0.5)
 	Game.mix.echo = echo
 	Game.mix.update(_open, 3, beat, dt)

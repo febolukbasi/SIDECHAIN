@@ -60,6 +60,7 @@ var _honked := -1
 var practiced := false ## Rewound or looped, so the run isn't ranked.
 var loop := Vector2.ZERO ## Section being practiced, in seconds.
 var bonus := 0 ## Points from pulling up a drop for another go.
+var mission := -1 ## Story chapter this run belongs to.
 var challenge := {} ## A friend's run to beat: see Challenge.
 var _pull_up := [] ## [drop start, drop end, offer runs out at]
 var _encore := [] ## Scores to go back to after the bonus drop, and when it ends.
@@ -115,6 +116,12 @@ func _ready() -> void:
 	_build_screen()
 	wait.queue_free()
 	_set_judge()
+	if mission >= 0 and mode == Mode.SONG:
+		var chapter: Dictionary = Story.CHAPTERS[mission]
+		hud.side_text = Story.goal_text(chapter)
+		var talk := Talk.new()
+		layer.add_child(talk)
+		talk.say(chapter.lines)
 	if mode == Mode.SONG and (given_track == null or challenge) and not autopilot:
 		_add_ghost()
 	for s in car.find_children("*", "CarSound", false, false):
@@ -219,6 +226,7 @@ func restart() -> void:
 	again.playlist = playlist
 	again.recording = recording
 	again.challenge = challenge
+	again.mission = mission
 	if challenge:
 		again.given_track = challenge.track
 	Game.show_screen(again)
