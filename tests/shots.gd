@@ -9,7 +9,11 @@ func _ready() -> void:
 	var car: Car = area.car
 	car.player_controlled = false
 	car.reset(Transform3D(Basis.IDENTITY, Vector3(-20, 0.1, 30)))
+	# Nothing is saved before the slide starts, so skip drawing it.
+	RenderingServer.render_loop_enabled = false
 	for i in 1100:
+		if i == 300:
+			RenderingServer.render_loop_enabled = true
 		await get_tree().physics_frame
 		var angle := rad_to_deg(-car.drift_angle)
 		car.throttle = 1.0 if i < 250 else clampf(0.75 + (32 - angle) * 0.02, 0.2, 1)

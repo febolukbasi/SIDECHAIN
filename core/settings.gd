@@ -1,7 +1,7 @@
 extends Node
 ## Player settings, input bindings and audio buses. Autoloaded as `Settings`.
 
-const PATH := "user://settings.json"
+var path := "user://settings.json"
 
 @export_group("Driving help")
 @export_range(0, 1, 0.05) var steering_help := 0.8
@@ -48,6 +48,10 @@ const BINDINGS := {
 	look_down = [[], [], [[JOY_AXIS_RIGHT_Y, 1]]],
 	fly_forward = [[KEY_W], [], [[JOY_AXIS_LEFT_Y, -1]]],
 	fly_back = [[KEY_S], [], [[JOY_AXIS_LEFT_Y, 1]]],
+	fly_up = [[KEY_E], [], [[JOY_AXIS_TRIGGER_RIGHT, 1]]],
+	fly_down = [[KEY_Q], [], [[JOY_AXIS_TRIGGER_LEFT, 1]]],
+	zoom_in = [[], [JOY_BUTTON_RIGHT_SHOULDER], []],
+	zoom_out = [[], [JOY_BUTTON_LEFT_SHOULDER], []],
 	reset_car = [[KEY_R], [JOY_BUTTON_BACK], []],
 	menu = [[KEY_TAB, KEY_ESCAPE], [JOY_BUTTON_START], []],
 }
@@ -77,8 +81,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	if FileAccess.file_exists(PATH):
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if FileAccess.file_exists(path):
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if data is Dictionary:
 			Tunables.from_dict(self, data.get("settings"))
 			Tunables.from_dict(spec, data.get("car"))
@@ -86,7 +90,7 @@ func _ready() -> void:
 
 
 func save() -> void:
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		push_warning("Could not save settings: %s" % error_string(FileAccess.get_open_error()))
 		return

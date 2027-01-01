@@ -1,6 +1,6 @@
 # SIDECHAIN: plan
 
-**ON HOLD until the owner says "start".** `PROMPT.md` is the brief; this file is how to build it.
+Building started 2027-01-01; progress is in `STATUS.md`. `PROMPT.md` is the brief; this file is how to build it.
 Section 1 was approved by the owner on 2027-01-01 and is in scope.
 API notes are from memory and marked (verify) where they matter; nothing here has been tested.
 

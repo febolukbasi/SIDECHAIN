@@ -332,7 +332,7 @@ func _auto_shift(dt: float, forward_speed: float) -> void:
 	var road := absf(forward_speed) / maxf(cos(drift_angle), 0.5) / CarSpec.WHEEL_RADIUS * RPM
 	_limiter_time = _limiter_time + dt if rpm() > spec.redline * 0.97 else 0.0
 	if gear < CarSpec.GEARS and (road * spec.ratio(gear) > spec.redline * 0.93
-			or (_limiter_time > 0.35 and road * spec.ratio(gear + 1) > spec.redline * 0.5)):
+			or (_limiter_time > 0.35 and road * spec.ratio(gear + 1) > spec.redline * 0.4)):
 		shift(1)
 		_limiter_time = 0.0
 	elif gear > 1 and road * spec.ratio(gear - 1) < spec.redline * (

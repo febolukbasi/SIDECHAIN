@@ -75,9 +75,8 @@ func _fly(dt: float) -> void:
 	rotation.z = 0
 	var move := Vector3(Input.get_axis("steer_left", "steer_right"), 0, Input.get_axis("fly_forward", "fly_back"))
 	position += basis * move * 8.0 * dt
-	position.y = maxf(position.y + (float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))) * 5 * dt
-		+ (Input.get_action_strength("throttle") - Input.get_action_strength("brake")) * 5 * dt * float(Input.get_connected_joypads().size() > 0 and not Input.is_physical_key_pressed(KEY_W) and not Input.is_physical_key_pressed(KEY_S)), 0.15)
-	_photo_fov += (float(Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)) - float(Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER))) * 30 * dt
+	position.y = maxf(position.y + Input.get_axis("fly_down", "fly_up") * 5.0 * dt, 0.15)
+	_photo_fov += Input.get_axis("zoom_in", "zoom_out") * 30.0 * dt
 	_photo_fov = clampf(_photo_fov, 12, 110)
 	fov = _photo_fov
 

@@ -27,7 +27,7 @@ func _ready() -> void:
 	layer.add_child(menu)
 	rig.view_changed.connect(func(title: String) -> void:
 		hud.say(title)
-		hud._speed.visible = not rig.photo)
+		hud.speed_label.visible = not rig.photo)
 	car.crashed.connect(_rumble_crash)
 	hud.say("Hold the throttle, tap the handbrake, then steer into the slide.     Tab / Start: tuning and controls", 7)
 
@@ -56,23 +56,26 @@ func _build_sky() -> void:
 	add_child(sun)
 	var env := Environment.new()
 	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("2c4468")
-	sky.sky_horizon_color = Color("f2a873")
+	sky.sky_top_color = Color("35618f")
+	sky.sky_horizon_color = Color("f0b48a")
 	sky.ground_horizon_color = Color("d99a72")
 	sky.ground_bottom_color = Color("3a3438")
-	sky.sky_curve = 0.12
+	sky.sky_curve = 0.2
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("8fa3c4")
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.1
 	env.glow_enabled = true
 	env.glow_intensity = 0.4
 	env.ssao_enabled = true
 	env.fog_enabled = true
-	env.fog_light_color = Color("e0a07c")
-	env.fog_density = 0.0009
+	env.fog_light_color = Color("c9a596")
+	env.fog_density = 0.0004
+	env.fog_sky_affect = 0.0
 	var node := WorldEnvironment.new()
 	node.environment = env
 	add_child(node)

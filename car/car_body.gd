@@ -291,7 +291,7 @@ func _mark(i: int, w: Car.Wheel, amount: float) -> void:
 	if along.length() < 0.35:
 		return
 	var side := along.normalized().cross(w.normal) * 0.2
-	_skids.set_instance_transform(_skid_next, Transform3D(Basis(side, w.normal, -along * 1.04), (from + here) * 0.5))
+	_skids.set_instance_transform(_skid_next, Transform3D(Basis(side, w.normal, -along), (from + here) * 0.5))
 	_skids.set_instance_color(_skid_next, Color(1, 1, 1, 0.25 + amount * 0.5))
 	_skid_next = (_skid_next + 1) % SKIDS
 	_skid_from[i] = here

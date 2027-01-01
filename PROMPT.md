@@ -1,7 +1,6 @@
 # SIDECHAIN: saved build prompt
 
-**Status: ON HOLD.** Do not build anything until the owner says "start".
-Until then, only add their new ideas under "Additions". Where an addition
+**Status: STARTED 2027-01-01.** See `STATUS.md` for progress. Where an addition
 conflicts with the original prompt, the newest addition wins.
 Read `PLAN.md` too: it has the build order, technical decisions, and approved extra ideas.
 
