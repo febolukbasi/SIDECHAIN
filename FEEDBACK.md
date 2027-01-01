@@ -16,7 +16,7 @@ Overall: "This game is far from good." It looks bad and not polished at all.
 - [ ] The car's whirring is **so annoying**, noticed right from the beginning of the game. Mentioned twice, so high priority.
 
 ### Driving
-- [ ] The owner didn't know they had to shift gears themselves.
+- [ ] Automatic shifting works, but the engine redlines so much that the owner feels they have to shift themselves.
 - [ ] Sometimes the car understeers, because it isn't going as fast as the owner expects from looking at the bends.
 
 ### Music
@@ -35,8 +35,8 @@ Overall: "This game is far from good." It looks bad and not polished at all.
 - The Perfect / Smooth ratings aren't distracting.
 
 ## Notes for whoever picks this up (not from the owner, not investigated)
-- Gears: `automatic_gears` is on by default in `core/settings.gd`, so having to shift may be a bug, not just a missing hint. Check this first.
-- Understeer: being in the wrong gear could also make the car slower than the bends are built for. Recheck after the gear fix.
+- Gears: automatic shifting follows road speed, not wheelspin (a choice in `STATUS.md`), so spinning wheels in a drift can hold the engine at the redline. Likely cause, not confirmed. Fix without making the gearbox hunt mid-drift.
+- Understeer: sitting at the redline in too low a gear could also make the car slower than the bends are built for. Recheck after the gear fix.
 - Beat match: find out whether the timing is off (was "Match sound to your speakers" done?) or the road just doesn't show the beat clearly enough. Music sync is the second priority in `PROMPT.md`.
-- Whirring: the engine, turbo, tire and wind sounds are all generated in `car/car_sound.gd`. Which one whirs is unknown.
+- Whirring: the engine, turbo, tire and wind sounds are all generated in `car/car_sound.gd`. Which one whirs is unknown, but an engine stuck at the redline could be part of it. Recheck after the gear fix.
 - Textures: surfaces are drawn by code today. Properly licensed textures and models may be needed (see the asset rules in `PROMPT.md`).
