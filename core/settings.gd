@@ -20,7 +20,11 @@ var path := "user://settings.json"
 @export_range(50, 110, 1) var field_of_view := 72.0
 @export_range(0, 1, 0.05) var camera_shake := 0.3
 @export_range(0.05, 1, 0.05) var mouse_sensitivity := 0.3
+@export_group("Timing")
+@export_range(-200, 500, 1) var audio_delay_ms := 0.0 ## Extra delay of speakers or Bluetooth.
+@export_range(-100, 200, 1) var input_delay_ms := 0.0
 @export_group("Volume")
+@export_range(0, 1, 0.05) var music_volume := 0.8
 @export_range(0, 1, 0.05) var engine_volume := 0.7
 @export_range(0, 1, 0.05) var tire_volume := 0.6
 @export_range(0, 1, 0.05) var wind_volume := 0.5
@@ -75,7 +79,7 @@ func _init() -> void:
 			e.axis = axis[0]
 			e.axis_value = axis[1]
 			InputMap.action_add_event(action, e)
-	for bus: String in ["Engine", "Tires", "Wind"]:
+	for bus: String in ["Music", "Engine", "Tires", "Wind"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 
@@ -98,5 +102,5 @@ func save() -> void:
 
 
 func apply_volumes() -> void:
-	for bus: Array in [["Engine", engine_volume], ["Tires", tire_volume], ["Wind", wind_volume]]:
+	for bus: Array in [["Music", music_volume], ["Engine", engine_volume], ["Tires", tire_volume], ["Wind", wind_volume]]:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus[0]), bus[1])

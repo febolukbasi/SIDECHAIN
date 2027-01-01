@@ -37,6 +37,12 @@ var brake := 0.0
 var steer := 0.0
 var handbrake := 0.0
 var clutch := 0.0
+## Extra push along the direction of travel, in m/s². Rhythm mode uses it to hold the beat.
+var pace := 0.0
+## Sideways pull the road asks for, in m/s², right positive. While sliding, the car's own pull is
+## nudged toward it by at most `guide_limit`. Zero limit turns it off.
+var guide := 0.0
+var guide_limit := 0.0
 
 var wheels: Array[Wheel] = []
 var gear := 1
@@ -106,6 +112,19 @@ func reset(to := _spawn) -> void:
 	for w in wheels:
 		w.spin = 0.0
 	reset_physics_interpolation()
+
+
+## Sets off at a speed with wheels, gear and engine already matching.
+func launch(v: float) -> void:
+	linear_velocity = -global_basis.z * v
+	_last_velocity = linear_velocity
+	speed = v
+	gear = 1
+	while gear < CarSpec.GEARS and v / CarSpec.WHEEL_RADIUS * spec.ratio(gear) * RPM > spec.redline * 0.7:
+		gear += 1
+	engine_speed = v / CarSpec.WHEEL_RADIUS * spec.ratio(gear)
+	for w in wheels:
+		w.spin = v / CarSpec.WHEEL_RADIUS
 
 
 func rpm() -> float:
@@ -187,10 +206,17 @@ func _physics_process(dt: float) -> void:
 	_suspension(dt)
 	_drivetrain(dt, gas, stop)
 
+	var tires := Vector3.ZERO
 	for w in wheels:
 		if w.grounded:
+			tires += w.forward * w.force.x + w.right * w.force.y
 			apply_force(w.normal * w.load + w.forward * w.force.x + w.right * w.force.y, w.point - global_position)
 	apply_central_force(-linear_velocity * speed * spec.drag - global_basis.y * speed * speed * spec.downforce)
+	if pace != 0.0 and speed > 3.0 and wheels.any(func(w: Wheel) -> bool: return w.grounded):
+		apply_central_force(linear_velocity / speed * pace * mass)
+	if guide_limit > 0.0 and speed > 8.0 and tires != Vector3.ZERO and -drift_angle * signf(guide) > 0.14:
+		var across := linear_velocity.cross(Vector3.UP) / speed
+		apply_central_force(across * clampf(guide - tires.dot(across) / mass, -guide_limit, guide_limit) * mass)
 	_stabilize()
 
 
