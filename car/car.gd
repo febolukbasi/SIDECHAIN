@@ -43,7 +43,12 @@ var pace := 0.0
 ## nudged toward it by at most `guide_limit`. Zero limit turns it off.
 var guide := 0.0
 var guide_limit := 0.0
+## Steering suggestion mixed into the player's own, for drift assistance.
+var assist_steer := 0.0
+var assist := 0.0
 
+## Puppets are shown from recorded or received states instead of being simulated.
+var puppet := false
 var wheels: Array[Wheel] = []
 var gear := 1
 var engine_speed := CarSpec.IDLE_RPM / RPM
@@ -81,6 +86,12 @@ func _ready() -> void:
 	_query.collision_mask = 1
 	_query.exclude = [get_rid()]
 	_spawn = global_transform
+	if puppet:
+		player_controlled = false
+		freeze = true
+		freeze_mode = FREEZE_MODE_KINEMATIC
+		collision_layer = 0
+		collision_mask = 0
 
 
 ## Call after changing `spec`.
@@ -183,7 +194,44 @@ static func smooth_keys(current: float, target: float, dt: float) -> float:
 	return move_toward(current, target, (Settings.keyboard_return_speed if returning else Settings.keyboard_steer_speed) * dt)
 
 
+## Everything needed to show this car somewhere else, as 14 numbers.
+func state() -> PackedFloat32Array:
+	var p := global_position
+	var q := global_basis.get_rotation_quaternion()
+	return PackedFloat32Array([p.x, p.y, p.z, q.x, q.y, q.z, q.w, linear_velocity.x, linear_velocity.y, linear_velocity.z,
+		steer_angle, rpm(), brake, maxf(wheels[2].slip, wheels[3].slip)])
+
+
+## Poses a puppet. `blend` mixes toward `next`, for smooth motion between recorded states.
+func show_state(s: PackedFloat32Array, next := PackedFloat32Array(), blend := 0.0) -> void:
+	var q := Quaternion(s[3], s[4], s[5], s[6]).normalized()
+	var p := Vector3(s[0], s[1], s[2])
+	if not next.is_empty():
+		p = p.lerp(Vector3(next[0], next[1], next[2]), blend)
+		q = q.slerp(Quaternion(next[3], next[4], next[5], next[6]).normalized(), blend)
+	global_transform = Transform3D(Basis(q), p)
+	var v := Vector3(s[7], s[8], s[9])
+	speed = v.length()
+	var local_v := global_basis.inverse() * v
+	drift_angle = atan2(local_v.x, -local_v.z) if speed > 2.0 else 0.0
+	steer_angle = s[10]
+	engine_speed = s[11] / RPM
+	brake = s[12]
+	for w in wheels:
+		w.steer = steer_angle if w.front else 0.0
+		w.grounded = true
+		w.point = global_transform * Vector3(w.local.x, 0, w.local.z)
+		w.normal = global_basis.y
+		w.compression = 9.81 / pow(TAU * (spec.spring_hz_front if w.front else spec.spring_hz_rear), 2)
+		w.v_forward = -local_v.z
+		w.v_right = local_v.x
+		w.slip = s[13] if not w.front else 0.0
+		w.spin = (-local_v.z + (w.slip * 1.5 if w.slip > 1.3 else 0.0)) / CarSpec.WHEEL_RADIUS
+
+
 func _physics_process(dt: float) -> void:
+	if puppet:
+		return
 	if player_controlled:
 		_read_player(dt)
 	var local_v := global_basis.inverse() * linear_velocity
@@ -223,7 +271,7 @@ func _physics_process(dt: float) -> void:
 func _steer_wheels(dt: float, local_v: Vector3) -> void:
 	var lock := deg_to_rad(spec.steering_lock)
 	var reach := lerpf(lock, deg_to_rad(spec.high_speed_steer), clampf(speed / 30.0, 0, 1))
-	var target := steer * reach
+	var target := lerpf(steer, assist_steer, assist) * reach
 	if -local_v.z > 3.0:
 		# Like real caster: free front wheels point where the front axle is moving.
 		var front_v := local_v.x + angular_velocity.dot(global_basis.y) * wheels[0].local.z

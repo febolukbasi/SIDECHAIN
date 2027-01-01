@@ -8,7 +8,7 @@ const STEP := 2.0
 const LEAD_IN := 4.0 ## Seconds of road before the song starts.
 const RUN_OUT := 5.0
 const TICK := 1.0 / 60.0
-const ROAD_HALF := 9.0
+const ROAD_HALF := 9.0 ## Meters, for one player.
 const MAX_HEADING := 1.25 ## Below a quarter turn from straight ahead, a road can never cross itself.
 const DRIFT_PULL := 7.9 ## Sideways m/s² of a comfortable drift, measured from the car.
 
@@ -28,6 +28,7 @@ var accents := PackedFloat32Array()
 var drops := PackedInt32Array()
 var bar := 0
 var half_time := false
+var road_half := ROAD_HALF
 # Per sample:
 var points := PackedVector3Array()
 var times := PackedFloat32Array()
@@ -43,7 +44,7 @@ var clips := []
 var tunnels := []
 
 
-static func make(song: Dictionary, song_key: String, difficulty: int, remix := 0) -> Track:
+static func make(song: Dictionary, song_key: String, difficulty: int, remix := 0, first_heading := 0.0) -> Track:
 	var t := Track.new()
 	t.level = clampi(difficulty, 0, LEVELS.size() - 1)
 	t.song_length = song.length
@@ -55,11 +56,11 @@ static func make(song: Dictionary, song_key: String, difficulty: int, remix := 0
 	t.half_time = song.bpm > 140.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ("%s|%d|%d|%d" % [song_key, difficulty, remix, VERSION]).hash()
-	t._generate(song, rng)
+	t._generate(song, rng, first_heading)
 	return t
 
 
-func _generate(song: Dictionary, rng: RandomNumberGenerator) -> void:
+func _generate(song: Dictionary, rng: RandomNumberGenerator, first_heading: float) -> void:
 	var L: Dictionary = LEVELS[level]
 	var calm: bool = song.confidence < 0.32
 	var ticks := int((LEAD_IN + song_length + RUN_OUT) / TICK)
@@ -96,7 +97,7 @@ func _generate(song: Dictionary, rng: RandomNumberGenerator) -> void:
 	for a: PackedFloat32Array in [pull, shift, half, slope]:
 		a.resize(ticks)
 	half.fill(L.lane)
-	var heading := 0.0
+	var heading := first_heading
 	var side := 1 if rng.randf() < 0.5 else -1
 	var b := bar
 	var since_rest := 0
@@ -112,7 +113,7 @@ func _generate(song: Dictionary, rng: RandomNumberGenerator) -> void:
 		elif calm:
 			shortest = maxf(4.5, L.corner * 1.5)
 			kind = 1 if rng.randf() < 0.6 else 0
-		elif quiet[b] or start < 2.0:
+		elif quiet[b] or start < 2.0 or start > song_length - 9.0:
 			kind = 0
 			shortest = maxf(4.0, L.corner)
 		elif build[b]:
@@ -163,13 +164,18 @@ func _generate(song: Dictionary, rng: RandomNumberGenerator) -> void:
 		corners.append([start, end, side if strength > 6.0 else 0, kind if strength > 6.0 else 0])
 		side = -side
 		b += count
+	# The last seconds run straight and level, so another song's road can join on.
+	for i in range(maxi(int((LEAD_IN + song_length - 7.0) / TICK), 0), ticks):
+		pull[i] = 0.0
+		shift[i] = 0.0
+		slope[i] = 0.0
 	pull = _smooth(_smooth(pull, L.blend * 0.5), L.blend * 0.5)
 	shift = _smooth(_smooth(shift, 1.2), 0.8)
 	half = _smooth(half, 1.5)
 	slope = _smooth(_smooth(slope, 3.0), 2.0)
 
 	# 3. Integrate through time, writing a sample each STEP meters.
-	heading = 0.0
+	heading = first_heading
 	var at := Vector2.ZERO
 	var height := 20.0
 	var distance := 0.0
@@ -217,6 +223,17 @@ static func _smooth(x: PackedFloat32Array, seconds: float) -> PackedFloat32Array
 		var b := mini(i + reach + 1, n)
 		out[i] = (sums[b] - sums[a]) / (b - a)
 	return out
+
+
+## Makes room for several lanes side by side and moves this player's lane to slot 0..slots-1.
+func widen(slot: int, slots: int) -> void:
+	const APART := 6.5
+	road_half = ROAD_HALF + APART * 0.5 * (slots - 1)
+	var shift := (slot - (slots - 1) * 0.5) * APART
+	for i in lane_offsets.size():
+		lane_offsets[i] += shift
+	for c: Array in clips:
+		c[1] += shift
 
 
 func total_length() -> float:
@@ -301,7 +318,7 @@ func problems() -> Array[String]:
 			out.append("corner too sudden at %d" % i)
 		if absf(headings[i]) > PI / 2:
 			out.append("road doubles back at %d" % i)
-		if lane_halves[i] < 1.5 or absf(lane_offsets[i]) + 1.0 > ROAD_HALF:
+		if lane_halves[i] < 1.5 or absf(lane_offsets[i]) + 1.0 > road_half:
 			out.append("bad lane at %d" % i)
 		if times[i] <= times[i - 1]:
 			out.append("time stalls at %d" % i)

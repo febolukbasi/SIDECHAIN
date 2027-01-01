@@ -9,7 +9,7 @@ var hud := Hud.new()
 
 
 func _ready() -> void:
-	_build_sky()
+	add_child(Atmosphere.new())
 	_build_ground()
 	car.spec = Settings.spec
 	car.position = Vector3(0, 0.1, 60)
@@ -24,6 +24,8 @@ func _ready() -> void:
 	layer.add_child(hud)
 	var menu := TuningMenu.new()
 	menu.car = car
+	menu.title = "Test area"
+	menu.actions = {"Quit to menu": Game.menu}
 	layer.add_child(menu)
 	rig.view_changed.connect(func(title: String) -> void:
 		hud.say(title)
@@ -44,41 +46,6 @@ func _physics_process(_dt: float) -> void:
 		for pad in Input.get_connected_joypads():
 			if Input.get_joy_vibration_duration(pad) < 0.2:
 				Input.start_joy_vibration(pad, slide * 0.35 * Settings.vibration, 0, 0.1)
-
-
-func _build_sky() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-16, -128, 0)
-	sun.light_color = Color("ffc48a")
-	sun.light_energy = 1.5
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 140
-	add_child(sun)
-	var env := Environment.new()
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("35618f")
-	sky.sky_horizon_color = Color("f0b48a")
-	sky.ground_horizon_color = Color("d99a72")
-	sky.ground_bottom_color = Color("3a3438")
-	sky.sky_curve = 0.2
-	env.sky = Sky.new()
-	env.sky.sky_material = sky
-	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("8fa3c4")
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.1
-	env.glow_enabled = true
-	env.glow_intensity = 0.4
-	env.ssao_enabled = true
-	env.fog_enabled = true
-	env.fog_light_color = Color("c9a596")
-	env.fog_density = 0.0004
-	env.fog_sky_affect = 0.0
-	var node := WorldEnvironment.new()
-	node.environment = env
-	add_child(node)
 
 
 func _solid(mesh: Mesh, shape: Shape3D, at: Transform3D, mat: Material) -> void:

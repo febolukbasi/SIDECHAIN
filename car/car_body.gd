@@ -6,6 +6,8 @@ extends Node3D
 const SKIDS := 1500
 
 @export var paint := Color("d8572a")
+## Smoke, skid marks and headlights. Off for ghosts.
+var effects := true
 
 var car: Car
 var _hubs: Array[Node3D] = []
@@ -15,6 +17,7 @@ var _skids: MultiMesh
 var _skid_next := 0
 var _skid_from: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var _tail: StandardMaterial3D
+var _smoke_look: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -22,6 +25,21 @@ func _ready() -> void:
 	_build_shell()
 	_build_wheels()
 	_build_skids()
+
+
+## Makes the whole car see-through, 0 solid to 1 invisible.
+func fade(amount: float) -> void:
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		n.transparency = amount
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A quick shiver after a crash.
+func jolt() -> void:
+	var t := create_tween()
+	for i in 4:
+		t.tween_property(self, "rotation:z", 0.05 * (1 if i % 2 else -1) * (1.0 - i / 4.0), 0.05)
+	t.tween_property(self, "rotation:z", 0.0, 0.05)
 
 
 static func material(color: Color, metallic := 0.0, roughness := 0.5, glow := 0.0) -> StandardMaterial3D:
@@ -123,6 +141,8 @@ func _build_shell() -> void:
 		pipe.bottom_radius = 0.045
 		pipe.height = 0.16
 		_add(pipe, material(Color("9a9a9a"), 1, 0.3), Vector3(side * 0.42, 0.28, 2.06)).rotation.x = PI / 2
+		if not effects:
+			continue
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(side * 0.5, 0.55, -2.1)
 		lamp.rotation.x = -0.06
@@ -180,7 +200,8 @@ func _build_wheels() -> void:
 		rim.inner_radius = 0.215
 		rim.outer_radius = 0.245
 		_add(rim, metal, Vector3(side * 0.112, 0, 0), roll).rotation.z = PI / 2
-		_smoke.append(_build_smoke())
+		if effects:
+			_smoke.append(_build_smoke())
 
 
 func _build_smoke() -> GPUParticles3D:
@@ -224,18 +245,29 @@ func _build_smoke() -> GPUParticles3D:
 	soft.gradient.set_color(1, Color(1, 1, 1, 0))
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.9, 0.9)
+	if _smoke_look: # All four wheels share one look.
+		quad.material = _smoke_look
+		p.draw_pass_1 = quad
+		add_child(p)
+		return p
 	var look := StandardMaterial3D.new()
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	look.vertex_color_use_as_albedo = true
 	look.albedo_texture = soft
 	look.albedo_color = Color("e6e0da")
+	_smoke_look = look
 	look.proximity_fade_enabled = true
 	look.proximity_fade_distance = 0.6
 	quad.material = look
 	p.draw_pass_1 = quad
 	add_child(p)
 	return p
+
+
+## Tints the smoke, for example with the song's color as a combo grows.
+func set_smoke_color(color: Color) -> void:
+	_smoke_look.albedo_color = color
 
 
 func _build_skids() -> void:
@@ -269,6 +301,8 @@ func _physics_process(dt: float) -> void:
 		_hubs[i].position = w.local + Vector3.UP * (w.compression - 9.81 / pow(TAU * hz, 2))
 		_hubs[i].rotation.y = -w.steer
 		_rolls[i].rotation.x = wrapf(_rolls[i].rotation.x - w.spin * dt, -PI, PI)
+		if not effects:
+			continue
 		var rub := Vector2(w.spin * CarSpec.WHEEL_RADIUS - w.v_forward, w.v_right).length()
 		var amount := clampf((w.slip - 1.3) * 0.5, 0, 1) * clampf((rub - 2.0) / 7.0, 0, 1) if w.grounded else 0.0
 		_smoke[i].amount_ratio = amount

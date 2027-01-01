@@ -8,6 +8,7 @@ var path := "user://settings.json"
 @export_range(0, 1, 0.05) var stability := 0.5
 @export_range(0, 1, 0.05) var traction_control := 0.0
 @export var automatic_gears := true
+@export var drift_assistance := true ## Steering help in Relaxed and Easy.
 @export_group("Controls")
 @export_range(1, 10, 0.1) var keyboard_steer_speed := 4.5
 @export_range(1, 15, 0.1) var keyboard_return_speed := 7.0
@@ -23,11 +24,17 @@ var path := "user://settings.json"
 @export_group("Timing")
 @export_range(-200, 500, 1) var audio_delay_ms := 0.0 ## Extra delay of speakers or Bluetooth.
 @export_range(-100, 200, 1) var input_delay_ms := 0.0
+@export_group("Picture")
+@export_range(0, 2, 1) var detail := 1.0 ## 0 fast, 1 normal, 2 reflections.
+@export_range(0, 1.5, 0.05) var glow := 1.0
+@export_range(0, 1, 0.05) var flashes := 0.8
+@export_range(0, 3, 1) var color_mode := 0.0 ## 0 song colors, then three colorblind-safe lane colors.
 @export_group("Volume")
 @export_range(0, 1, 0.05) var music_volume := 0.8
 @export_range(0, 1, 0.05) var engine_volume := 0.7
 @export_range(0, 1, 0.05) var tire_volume := 0.6
 @export_range(0, 1, 0.05) var wind_volume := 0.5
+@export_range(0, 1, 0.05) var effects_volume := 0.7
 
 ## The car's tuning lives here so it survives restarts.
 var spec := CarSpec.new()
@@ -79,7 +86,7 @@ func _init() -> void:
 			e.axis = axis[0]
 			e.axis_value = axis[1]
 			InputMap.action_add_event(action, e)
-	for bus: String in ["Music", "Engine", "Tires", "Wind"]:
+	for bus: String in ["Music", "Engine", "Tires", "Wind", "Effects"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 
@@ -102,5 +109,5 @@ func save() -> void:
 
 
 func apply_volumes() -> void:
-	for bus: Array in [["Music", music_volume], ["Engine", engine_volume], ["Tires", tire_volume], ["Wind", wind_volume]]:
+	for bus: Array in [["Music", music_volume], ["Engine", engine_volume], ["Tires", tire_volume], ["Wind", wind_volume], ["Effects", effects_volume]]:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus[0]), bus[1])

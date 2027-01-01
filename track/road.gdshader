@@ -60,9 +60,9 @@ void fragment() {
 	// Chevrons drift forward and point the way the road turns.
 	float lean = UV.y * 0.12 - song_beat * 0.25 - info.y * from_lane * 0.16;
 	float chevron = smoothstep(0.72, 0.8, fract(lean)) * (1.0 - smoothstep(0.9, 0.98, fract(lean)));
-	chevron *= step(inside, 0.94) * abs(info.y) * 0.16;
+	chevron *= step(inside, 0.94) * abs(info.y) * 0.1;
 
-	float fill = step(inside, 1.0) * 0.035 * (1.0 + song_pulse);
+	float fill = step(inside, 1.0) * 0.014 * (1.0 + song_pulse);
 	float glow = (edges + mark + chevron + fill) * mix(0.35, 1.0, ahead) * lane_light;
-	EMISSION = song_color.rgb * glow * (1.6 + song_energy * 1.6);
+	EMISSION = song_color.rgb * glow * (1.1 + song_energy * 1.1);
 }

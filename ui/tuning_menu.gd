@@ -6,30 +6,51 @@ extends PanelContainer
 signal closed
 
 var car: Car
+var title := ""
+## Buttons above the tabs: text -> what it does.
+var actions := {}
 var _tabs := TabContainer.new()
+var _resume: Button
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	visible = false
 	set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
-	offset_left = -660
+	offset_left = -720
 	_tabs.tab_focus_mode = Control.FOCUS_ALL
-	add_child(_tabs)
+	var page := VBoxContainer.new()
+	add_child(page)
+	if title:
+		page.add_child(Ui.label(title, 30))
+	var top := HBoxContainer.new()
+	page.add_child(top)
+	_resume = Ui.button("Resume", close)
+	top.add_child(_resume)
+	for text: String in actions:
+		top.add_child(Ui.button(text, actions[text]))
+	_tabs.size_flags_vertical = SIZE_EXPAND_FILL
+	page.add_child(_tabs)
 	_build()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu") and (visible or not get_tree().paused):
 		get_viewport().set_input_as_handled()
-		visible = not visible
-		get_tree().paused = visible
 		if visible:
-			_tabs.get_tab_bar().grab_focus()
+			close()
 		else:
-			_apply()
-			Settings.save()
-			closed.emit()
+			visible = true
+			get_tree().paused = true
+			_resume.grab_focus()
+
+
+func close() -> void:
+	visible = false
+	get_tree().paused = false
+	_apply()
+	Settings.save()
+	closed.emit()
 
 
 func _input(event: InputEvent) -> void:
