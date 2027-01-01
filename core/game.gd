@@ -42,6 +42,10 @@ func _on_place(where: String) -> void:
 	match where:
 		"city":
 			show_screen(Cruise.new())
+		"raceway":
+			show_screen(Raceway.new())
+		"playground":
+			show_screen(Playground.new())
 		_:
 			show_screen(RoomScreen.new())
 

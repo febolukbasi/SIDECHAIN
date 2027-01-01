@@ -15,6 +15,7 @@ var layer := CanvasLayer.new()
 var pause := TuningMenu.new()
 var others: Others
 var air: Atmosphere
+var card: PanelContainer
 var title := ""
 var actions := {}
 ## Points for the slide going on right now.
@@ -73,6 +74,37 @@ func _ready() -> void:
 		others.soft = Settings.collisions < 1.5
 		add_child(others)
 		layer.add_child(RoomChat.new())
+
+
+## A small panel of results or choices over the game. `buttons`: text -> what it does, after the panel closes.
+func show_card(lines: Array, buttons: Dictionary) -> PanelContainer:
+	close_card()
+	pause.visible = false
+	var list: Array = lines.map(func(l: Variant) -> Control: return l if l is Control else Ui.label(str(l)))
+	var first: Button
+	for text: String in buttons:
+		var b := Ui.button(text, func() -> void:
+			close_card()
+			buttons[text].call())
+		first = first if first else b
+		list.append(b)
+	var box := PanelContainer.new()
+	box.process_mode = PROCESS_MODE_ALWAYS
+	box.add_child(Ui.column(list))
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(box)
+	card = box
+	first.grab_focus()
+	return box
+
+
+func close_card() -> void:
+	if is_instance_valid(card):
+		card.queue_free()
+	card = null
+	get_tree().paused = false
 
 
 func _exit_tree() -> void:

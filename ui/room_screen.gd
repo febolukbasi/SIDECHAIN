@@ -108,7 +108,7 @@ func _room() -> void:
 	else:
 		left.add_child(Ui.label("The host picks the mode and starts.", 18, Color(1, 1, 1, 0.6)))
 	if Net.hosting():
-		left.add_child(Ui.row([Ui.label("Or go together:"), Ui.button("Cruise the city", Net.go.bind("city"))]))
+		left.add_child(Ui.row([Ui.label("Or go together:"), Ui.button("City", Net.go.bind("city")), Ui.button("Track night", Net.go.bind("raceway")), Ui.button("Playground party", Net.go.bind("playground"))]))
 	elif Net.place != "lobby":
 		left.add_child(Ui.button("Join the others", func() -> void: Game._on_place(Net.place)))
 	_status = Ui.label("", 18, Ui.WARM)

@@ -206,39 +206,22 @@ func _on_event(id: int, kind: String, data: Array) -> void:
 # Going places
 
 func _places() -> void:
-	var list: Array = [Ui.label("Places", 30)]
+	var to := {}
 	for named: String in MEETS:
-		var row: Array = [Ui.button(named, func() -> void:
-			travel(_on_road(MEETS[named]))
-			_close_places())]
+		to[named] = func() -> void: travel(_on_road(MEETS[named]))
 		if Net.online():
-			row.append(Ui.button("Call a meet here", func() -> void:
-				Net.tell("meet", [named])
-				_close_places()))
-		list.append(Ui.row(row))
+			to["Call a meet: " + named] = func() -> void: Net.tell("meet", [named])
 	if others:
 		for id: int in others.cars:
 			if Net.players.has(id):
-				list.append(Ui.button("Go to %s" % Net.players[id].name, func() -> void:
+				to["Go to " + Net.players[id].name] = func() -> void:
 					if is_instance_valid(others.cars.get(id)):
 						travel(_on_road(others.cars[id].global_position))
-					_close_places()))
-	list.append(Ui.button("Back", _close_places))
-	var box := PanelContainer.new()
-	box.name = "Places"
-	box.process_mode = PROCESS_MODE_ALWAYS
-	box.add_child(Ui.column(list))
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	pause.visible = false
-	layer.add_child(box)
-	(list[1].get_child(0) as Button).grab_focus()
-
-
-func _close_places() -> void:
-	layer.get_node("Places").queue_free()
-	pause.close()
+	if not Net.online():
+		to["Halcyon Raceway"] = func() -> void: Game.show_screen(Raceway.new())
+		to["Airfield playground"] = func() -> void: Game.show_screen(Playground.new())
+	to["Back"] = func() -> void: pass
+	show_card([Ui.label("Places", 30)], to)
 
 
 func travel(to: Transform3D) -> void:

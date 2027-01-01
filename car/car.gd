@@ -33,6 +33,7 @@ const RPM := 60.0 / TAU
 
 var spec: CarSpec
 var player_controlled := true
+var can_reverse := true
 var throttle := 0.0
 var brake := 0.0
 var steer := 0.0
@@ -411,7 +412,8 @@ func _auto_shift(dt: float, forward_speed: float) -> void:
 		if throttle > 0.1 and forward_speed > -1.0:
 			gear = 1
 		return
-	if brake > 0.1 and throttle < 0.1 and forward_speed < 0.7:
+	# Computer drivers never mean to reverse; for them the brake just holds the car.
+	if can_reverse and brake > 0.1 and throttle < 0.1 and forward_speed < 0.7:
 		gear = -1
 		return
 	if _shift_left > 0.0 or handbrake > 0.3 or clutch > 0.3:

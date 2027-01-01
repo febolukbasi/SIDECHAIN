@@ -33,6 +33,28 @@ func _ready() -> void:
 				await save("%s/garage_%d_%s" % [args[0], i, args[i]])
 				g.queue_free()
 				await get_tree().process_frame
+		"place":
+			# raceway or playground, then x,y,z,heading,tilt for a drone; "car" for the player's own view
+			var d: DrivePlace = Raceway.new() if args[2] == "raceway" else Playground.new()
+			add_child(d)
+			if d is Raceway:
+				d.begin(Raceway.Mode.RACE)
+			for i in range(3, args.size()):
+				if args[i] != "car":
+					var v := args[i].split_floats(",")
+					var drone := Camera3D.new()
+					drone.far = 2000
+					drone.position = Vector3(v[0], v[1], v[2])
+					drone.rotation = Vector3(deg_to_rad(v[4]), deg_to_rad(v[3]), 0)
+					add_child(drone)
+					drone.current = true
+				RenderingServer.render_loop_enabled = false # Undrawn frames are fast; needs --fixed-fps.
+				for k in 180:
+					await get_tree().process_frame
+				RenderingServer.render_loop_enabled = true
+				for k in 6:
+					await get_tree().process_frame
+				await save("%s/%s_%d" % [args[0], args[2], i - 2])
 		"city":
 			# hour, weather, then places as x,z,heading in degrees[,height for a drone view]
 			Cruise.start_hour = args[2].to_float()

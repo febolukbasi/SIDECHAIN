@@ -49,6 +49,8 @@ func home() -> void:
 		Ui.button("Quick play", quick_play),
 		Ui.button("Infinite", infinite),
 		Ui.button("Cruise the city", func() -> void: Game.show_screen(Cruise.new())),
+		Ui.button("Racetrack", func() -> void: Game.show_screen(Raceway.new())),
+		Ui.button("Playground", func() -> void: Game.show_screen(Playground.new())),
 		Ui.button("Midnight drive", func() -> void:
 			var c := Cruise.new()
 			c.midnight = true

@@ -214,6 +214,7 @@ func _place_car(time: float) -> void:
 func _physics_process(dt: float) -> void:
 	if clock == null or track == null or not clock.running:
 		if clock and not _done and judge and wait_to_begin:
+			car.can_reverse = false
 			car.brake = 1.0
 		return
 	var time := clock.time
@@ -319,6 +320,7 @@ func _finish() -> void:
 	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 		car.player_controlled = false
 		car.throttle = 0.0
+		car.can_reverse = false
 		car.brake = 1.0
 		var results := Results.new()
 		results.run = self

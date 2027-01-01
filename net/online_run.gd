@@ -223,6 +223,7 @@ func _on_finished(summary: Dictionary) -> void:
 	Net.send_result(summary)
 	car.player_controlled = false
 	car.throttle = 0.0
+	car.can_reverse = false
 	car.brake = 1.0
 	hud.say("Finished. Waiting for everyone...", 10)
 

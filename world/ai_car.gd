@@ -14,6 +14,7 @@ func _init(what: CarBuild, named := "") -> void:
 	spec = what.make_spec(true)
 	title = named
 	player_controlled = false
+	can_reverse = false
 
 
 func _ready() -> void:
