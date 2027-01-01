@@ -11,6 +11,9 @@ signal finished(summary: Dictionary)
 const REJOIN_IMMUNITY := 2.0
 const JOIN_BEFORE_END := 4.0 ## Infinite: the next song's road starts this long before the last song ends.
 
+## Losing to the goose makes it honk through your next song, in time.
+static var goose_remix := false
+
 var song_key := ""
 var level := 2
 var remix := 0
@@ -52,6 +55,8 @@ var _done := false
 var _next := {}
 var _song_index := 0
 var _old: Array[Node] = []
+var _goose := false
+var _honked := -1
 
 
 func _ready() -> void:
@@ -80,6 +85,8 @@ func _ready() -> void:
 	wait.text = "Laying the road..."
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_goose = goose_remix
+	goose_remix = false
 	var audio := given_stream if given_stream else Library.stream(song_key)
 	if audio == null:
 		Game.menu()
@@ -286,6 +293,9 @@ func _process(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("song_pulse", pulse)
 	Game.set_song_look(_color, energy)
 	hud.time = time
+	if _goose and time > 0.0 and int(beat) != _honked and int(beat) % 4 in [2, 3]:
+		_honked = int(beat)
+		Game.sfx.play("honk", 1.0 if int(beat) % 4 == 2 else 1.25)
 	if judge:
 		var q := judge.quality if time > 0.0 else 1.0
 		Game.mix.echo = 1.0 if track.tunnels.any(func(t: Array) -> bool: return here.x > t[0] and here.x < t[1]) else 0.0

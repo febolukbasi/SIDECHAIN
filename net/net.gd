@@ -16,6 +16,7 @@ signal player_out(id: int)
 signal place_changed(where: String)
 signal left(reason: String)
 signal consent_needed(title: String)
+signal traffic_moved(at: float, data: PackedFloat32Array)
 signal world_event(id: int, kind: String, data: Array)
 
 enum { CONTROL = 0, BULK = 1, CARS = 2 }
@@ -755,6 +756,16 @@ func _car(at: float, state: PackedFloat32Array) -> void:
 	_states[id].append([at, state])
 	if _states[id].size() > 30:
 		_states[id].pop_front()
+
+
+## Host only: where the city's traffic is.
+func send_traffic(data: PackedFloat32Array) -> void:
+	_traffic.rpc(now(), data)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", CARS)
+func _traffic(at: float, data: PackedFloat32Array) -> void:
+	traffic_moved.emit(at, data)
 
 
 ## Poses a puppet as that player was a moment ago, or predicts a little if packets are late.

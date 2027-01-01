@@ -39,12 +39,18 @@ func show_screen(next: Node) -> void:
 ## Everyone in a room moves between shared places together.
 func _on_place(where: String) -> void:
 	visiting = where != "lobby"
-	show_screen(RoomScreen.new())
+	match where:
+		"city":
+			show_screen(Cruise.new())
+		_:
+			show_screen(RoomScreen.new())
 
 
 ## Where "quit" leads: back to the room when in one.
 func leave_screen() -> void:
-	if Net.online():
+	if Net.hosting() and visiting:
+		Net.go("lobby") # The host brings everyone back.
+	elif Net.online():
 		show_screen(RoomScreen.new())
 	else:
 		menu()

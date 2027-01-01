@@ -107,6 +107,10 @@ func _room() -> void:
 			Ui.options(Track.LEVELS.map(func(l: Dictionary) -> String: return l.name), level, func(i: int) -> void: level = i), _start]))
 	else:
 		left.add_child(Ui.label("The host picks the mode and starts.", 18, Color(1, 1, 1, 0.6)))
+	if Net.hosting():
+		left.add_child(Ui.row([Ui.label("Or go together:"), Ui.button("Cruise the city", Net.go.bind("city"))]))
+	elif Net.place != "lobby":
+		left.add_child(Ui.button("Join the others", func() -> void: Game._on_place(Net.place)))
 	_status = Ui.label("", 18, Ui.WARM)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_status)

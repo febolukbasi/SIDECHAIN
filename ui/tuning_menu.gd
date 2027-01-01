@@ -9,6 +9,8 @@ var car: Car
 var title := ""
 ## Buttons above the tabs: text -> what it does.
 var actions := {}
+## More controls for this place, shown under the buttons.
+var extra: Control
 ## Online the world keeps going while this is open.
 var pauses := true
 var _tabs := TabContainer.new()
@@ -25,12 +27,14 @@ func _ready() -> void:
 	add_child(page)
 	if title:
 		page.add_child(Ui.label(title, 30))
-	var top := HBoxContainer.new()
+	var top := HFlowContainer.new()
 	page.add_child(top)
 	_resume = Ui.button("Resume", close)
 	top.add_child(_resume)
 	for text: String in actions:
 		top.add_child(Ui.button(text, actions[text]))
+	if extra:
+		page.add_child(extra)
 	_tabs.size_flags_vertical = SIZE_EXPAND_FILL
 	page.add_child(_tabs)
 	_build()
@@ -174,6 +178,9 @@ Rear view       B  or  ,              Right stick click
 Look around     Right mouse drag      Right stick
 Photo camera    P                     D-pad up
 Reset car       R                     Back
+Quick repair    V                     D-pad down
+Horn            H                     Left stick click
+Radio           M, N                  D-pad left, right
 This menu       Tab / Esc             Start
 
 One hand: WASD side or arrow side works alone.

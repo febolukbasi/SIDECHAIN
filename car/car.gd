@@ -56,6 +56,7 @@ var engine_speed := CarSpec.IDLE_RPM / RPM
 var speed := 0.0
 var drift_angle := 0.0 ## Radians. Positive when the car travels to the right of its nose.
 var steer_angle := 0.0
+var surface_grip := 1.0 ## 1 dry, less when wet.
 var boost := 0.0 ## Turbo pressure, 0 to 1.
 var build: CarBuild ## Looks and hull. Handling comes from `spec`.
 
@@ -222,6 +223,7 @@ func show_state(s: PackedFloat32Array, next := PackedFloat32Array(), blend := 0.
 		q = q.slerp(Quaternion(next[3], next[4], next[5], next[6]).normalized(), blend)
 	global_transform = Transform3D(Basis(q), p)
 	var v := Vector3(s[7], s[8], s[9])
+	linear_velocity = v
 	speed = v.length()
 	var local_v := global_basis.inverse() * v
 	drift_angle = atan2(local_v.x, -local_v.z) if speed > 2.0 else 0.0
@@ -327,7 +329,7 @@ func _suspension(dt: float) -> void:
 		r.load = maxf(r.load - roll, 0.0) if r.grounded else 0.0
 	for w in wheels:
 		var base := spec.front_grip if w.front else spec.rear_grip
-		w.grip = base * clampf(1.0 - spec.load_sensitivity * (w.load / (w.corner_mass * 9.81) - 1.0), 0.6, 1.3)
+		w.grip = base * surface_grip * clampf(1.0 - spec.load_sensitivity * (w.load / (w.corner_mass * 9.81) - 1.0), 0.6, 1.3)
 
 
 static func v_to_wheel(w: Wheel, v: Vector3) -> void:

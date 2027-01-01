@@ -56,3 +56,16 @@ lane_light={
 "type": "float",
 "value": 1.0
 }
+
+wetness={
+"type": "float",
+"value": 0.0
+}
+city_time={
+"type": "float",
+"value": 0.0
+}
+night={
+"type": "float",
+"value": 0.0
+}

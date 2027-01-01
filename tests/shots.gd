@@ -33,6 +33,37 @@ func _ready() -> void:
 				await save("%s/garage_%d_%s" % [args[0], i, args[i]])
 				g.queue_free()
 				await get_tree().process_frame
+		"city":
+			# hour, weather, then places as x,z,heading in degrees[,height for a drone view]
+			Cruise.start_hour = args[2].to_float()
+			Cruise.start_weather = int(args[3])
+			Cruise.time_flows = false
+			var c := Cruise.new()
+			add_child(c)
+			c.wet = 1.0 if c.weather == 2 else 0.0
+			c.hud.say("", 0)
+			for i in range(4, args.size()):
+				var v := args[i].split_floats(",")
+				c.travel(Transform3D(Basis(Vector3.UP, deg_to_rad(v[2])), Vector3(v[0], maxf(c.city.height(v[0], v[1]), 0) + 0.5, v[1])))
+				var drone: Camera3D
+				if v.size() > 3:
+					drone = Camera3D.new()
+					drone.far = 3000
+					drone.position = Vector3(v[0], v[3], v[1])
+					drone.rotation = Vector3(-0.45, deg_to_rad(v[2]), 0)
+					drone.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+					add_child(drone)
+					drone.current = true
+				c.traffic.set_amount(3)
+				RenderingServer.render_loop_enabled = false # Undrawn frames are fast; needs --fixed-fps.
+				for k in 40:
+					await get_tree().process_frame
+				RenderingServer.render_loop_enabled = true
+				for k in 8:
+					await get_tree().process_frame
+				await save("%s/city_%s_%d" % [args[0], args[2], i - 3])
+				if drone:
+					drone.queue_free()
 		"run":
 			var r := RhythmRun.new()
 			r.song_key = args[2]

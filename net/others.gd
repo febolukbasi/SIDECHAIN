@@ -6,6 +6,9 @@ extends Node3D
 var rig: CameraRig
 var me: Car
 var send_rate := 20.0
+## Whether friends' cars can be bumped here. Soft pushes gently instead of hitting.
+var solid := false
+var soft := true
 
 var cars := {} ## id -> Car
 var _bodies := {}
@@ -69,6 +72,28 @@ func _physics_process(dt: float) -> void:
 		Net.send_car(me.state())
 	for id: int in cars:
 		cars[id].visible = Net.show_car(id, cars[id])
+		if solid and cars[id].visible:
+			_bump(cars[id])
+
+
+## Each player works out their own side of a bump, so nobody waits for the network. Cars are treated as
+## two circles; overlapping ones are pushed apart, harder when they close in fast.
+func _bump(other: Car) -> void:
+	if me.global_position.distance_to(other.global_position) > 6.0:
+		return
+	for a: float in [-1.1, 1.1]:
+		for b: float in [-1.1, 1.1]:
+			var mine := me.to_global(Vector3(0, 0.5, a))
+			var away := mine - other.to_global(Vector3(0, 0.5, b))
+			away.y = 0.0
+			var deep := 1.9 - away.length()
+			if deep <= 0.0 or away.length() < 0.05:
+				continue
+			var n := away.normalized()
+			var closing := minf((me.linear_velocity - other.linear_velocity).dot(n), 0.0)
+			var share := other.mass / (me.mass + other.mass)
+			var push := deep * (14.0 if soft else 40.0) * share - closing * (0.12 if soft else 0.55) * share
+			me.apply_impulse(n * minf(push * me.mass * (0.06 if soft else 0.3), me.mass * 5.0), mine - me.global_position)
 
 
 func _process(_dt: float) -> void:
