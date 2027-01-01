@@ -37,6 +37,6 @@ Overall: "This game is far from good." It looks bad and not polished at all.
 ## Notes for whoever picks this up (not from the owner, not investigated)
 - Gears: automatic shifting follows road speed, not wheelspin (a choice in `STATUS.md`), so spinning wheels in a drift can hold the engine at the redline. Likely cause, not confirmed. Fix without making the gearbox hunt mid-drift.
 - Understeer: sitting at the redline in too low a gear could also make the car slower than the bends are built for. Recheck after the gear fix.
-- Beat match: find out whether the timing is off (was "Match sound to your speakers" done?) or the road just doesn't show the beat clearly enough. Music sync is the second priority in `PROMPT.md`.
+- Beat match: the owner did run "Match sound to your speakers", so a skipped calibration isn't the cause. Look first at whether the road shows the beat clearly enough (corners, lane markers, light pulses), then check that the calibration result is right and really applied. Music sync is the second priority in `PROMPT.md`.
 - Whirring: the engine, turbo, tire and wind sounds are all generated in `car/car_sound.gd`. Which one whirs is unknown, but an engine stuck at the redline could be part of it. Recheck after the gear fix.
 - Textures: surfaces are drawn by code today. Properly licensed textures and models may be needed (see the asset rules in `PROMPT.md`).
