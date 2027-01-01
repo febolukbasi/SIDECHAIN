@@ -22,7 +22,6 @@ API notes are from memory and marked (verify) where they matter; nothing here ha
 | 12 | **Goose escalation**: each win gives the goose a better car | Running joke | S | 12 |
 | 13 | **Quick Play**: one button, random favorite, last car, straight in | Less menu time | S | 7 |
 | 14 | **One-handed and hold-to-toggle controls** | Accessibility | S | 1 |
-
 | 15 | **Half-time / double-time**: in fast songs the lane flows at half tempo, then snaps to full tempo at the drop | Makes drum and bass driveable and the drop huge | S | 4 |
 | 16 | **Pull up!**: nail a drop perfectly in solo and you can rewind it for one bonus run, like a DJ reload. Optional; the bonus is scored separately | Real drum and bass tradition | S, after 1 | 9 |
 | 17 | **Double drop**: Infinite lines up the drops of two songs with matching tempos | Best moment in a DJ set | M | 12 |
