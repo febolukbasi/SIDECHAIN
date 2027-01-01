@@ -1,7 +1,7 @@
 # Status
 
-**Now:** every mode in the brief has a first playable version. The owner has not driven it yet, so feel, sound and balance are unproven.
-**Next:** the owner's feedback, then the missing list below.
+**Now:** every mode in the brief has a first playable version. The owner has played it once: looks, sound and menus need a lot of work.
+**Next:** the owner's feedback in `FEEDBACK.md`, **on hold until they say so**, then the missing list below.
 
 ## Checked automatically
 Driving, controls, garage, songs and beat detection, roads, full song runs, editor and practice tools, city, racetrack,
