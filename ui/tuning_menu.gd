@@ -52,6 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close() -> void:
+	_stop_listening()
 	visible = false
 	get_tree().paused = false
 	_apply()
@@ -60,6 +61,9 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _listening:
+		_listen(event)
+		return
 	# Tab moves focus between sliders by default; here it must close the menu.
 	if visible and event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
 		_unhandled_input(event)
@@ -68,6 +72,7 @@ func _input(event: InputEvent) -> void:
 func _apply() -> void:
 	car.apply_spec()
 	Settings.apply_volumes()
+	Settings.apply_picture()
 
 
 func _build() -> void:
@@ -158,31 +163,45 @@ func _page(title: String, target: Object, buttons: Dictionary) -> void:
 				Settings.apply_volumes())
 
 
+const ACTIONS := {throttle = "Throttle", brake = "Brake, reverse", steer_left = "Steer left", steer_right = "Steer right", handbrake = "Handbrake", clutch = "Clutch kick",
+	shift_up = "Gear up", shift_down = "Gear down", camera_next = "Next camera", rear_view = "Rear view", photo_mode = "Photo camera", reset_car = "Reset car",
+	repair = "Quick repair", horn = "Horn", radio_next = "Radio next", radio_back = "Radio back", rewind = "Drift rewind", talk = "Push to talk", menu = "This menu"}
+
+var _listening := ""
+var _listen_button: Button
+
+
+## Click a control, then press the new key or button.
 func _page_controls() -> void:
-	var text := Label.new()
-	text.text = CONTROLS
-	_list("Controls").add_child(text)
+	var rows := _list("Controls")
+	rows.add_child(Ui.label("Pick a control, then press a key or controller button. Esc cancels.", 16, Color(1, 1, 1, 0.6)))
+	for action: String in ACTIONS:
+		var l := Ui.label(ACTIONS[action], 18)
+		l.custom_minimum_size.x = 190
+		var b := Ui.button("%s     %s" % [Settings.binding_text(action, false), Settings.binding_text(action, true)], func() -> void: pass)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			_stop_listening()
+			_listening = action
+			_listen_button = b
+			b.text = "Press something...")
+		rows.add_child(Ui.row([l, b]))
+	rows.add_child(Ui.button("Default controls", func() -> void:
+		Settings.reset_controls()
+		_build.call_deferred()))
+	rows.add_child(Ui.label("Right stick or right mouse drag looks around.\nThe WASD side or the arrow side works alone, for one hand.\nAuto Throttle and Handbrake Is Toggle are in Settings.", 16, Color(1, 1, 1, 0.6)))
 
 
-const CONTROLS := """
-Action          Keyboard              Controller
+func _stop_listening() -> void:
+	if _listening and is_instance_valid(_listen_button):
+		_listen_button.text = "%s     %s" % [Settings.binding_text(_listening, false), Settings.binding_text(_listening, true)]
+	_listening = ""
 
-Throttle        W / Up                Right trigger
-Brake, reverse  S / Down              Left trigger
-Steer           A D / Left Right      Left stick
-Handbrake       Space  or  /          A
-Clutch kick     Shift  or  .          X
-Gear up, down   E, Q                  RB, LB
-Next camera     C                     Y
-Rear view       B  or  ,              Right stick click
-Look around     Right mouse drag      Right stick
-Photo camera    P                     D-pad up
-Reset car       R                     Back
-Quick repair    V                     D-pad down
-Horn            H                     Left stick click
-Radio           M, N                  D-pad left, right
-This menu       Tab / Esc             Start
 
-One hand: WASD side or arrow side works alone.
-Auto Throttle and Handbrake Is Toggle are in Settings.
-"""
+func _listen(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo() or not (event is InputEventKey or event is InputEventJoypadButton):
+		return
+	get_viewport().set_input_as_handled()
+	if not (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
+		Settings.remap(_listening, event)
+	_stop_listening()

@@ -20,6 +20,14 @@ func _ready() -> void:
 			visiting = false
 			show_screen(RoomScreen.new()))
 	add_child(sfx)
+	Library.challenged.connect(func(c: Dictionary) -> void:
+		if not Net.online():
+			var run := RhythmRun.new()
+			run.challenge = c
+			run.given_track = c.track
+			run.song_key = c.key
+			run.level = c.track.level
+			show_screen(run))
 	# Merged into the default so it also reaches menus that sit on a CanvasLayer.
 	ThemeDB.get_default_theme().merge_with(Ui.make_theme())
 	ThemeDB.get_default_theme().default_font_size = 20

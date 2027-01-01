@@ -47,6 +47,7 @@ func home() -> void:
 	var first := Ui.button("Play a song", songs)
 	var items: Array = [Ui.label("SIDECHAIN", 84), Ui.label("drift between the beats", 22, Color(1, 1, 1, 0.55)), Ui.label("", 20), first,
 		Ui.button("Quick play", quick_play),
+		Ui.button("Daily road", daily),
 		Ui.button("Infinite", infinite),
 		Ui.button("Cruise the city", func() -> void: Game.show_screen(Cruise.new())),
 		Ui.button("Racetrack", func() -> void: Game.show_screen(Raceway.new())),
@@ -73,6 +74,14 @@ func quick_play() -> void:
 	var from: Array = Library.favorites if not Library.favorites.is_empty() else Library.songs.keys()
 	last_song = from.pick_random()
 	play()
+
+
+## The same road for everyone in the world today, with no server involved.
+func daily() -> void:
+	var day := Time.get_date_string_from_system(true)
+	last_song = Library.INCLUDED.keys()[absi(day.hash()) % Library.INCLUDED.size()]
+	last_level = 2
+	play(int(day.replace("-", "")))
 
 
 func play(remix := 0) -> void:
@@ -183,9 +192,17 @@ func _show_song() -> void:
 	_detail.add_child(Ui.row([Ui.label("Difficulty"), Ui.options(levels, last_level, func(i: int) -> void:
 		last_level = i
 		_show_song())]))
+	if not info.is_empty():
+		var road := Track.make(info, last_song, last_level)
+		var drifts := road.corners.filter(func(c: Array) -> bool: return c[2] != 0).size()
+		_detail.add_child(Ui.label("%.1f km of road, %d drifts, %d a minute" % [road.total_length() / 1000, drifts, drifts / maxf(info.length / 60.0, 0.1)], 18, Color(1, 1, 1, 0.8)))
 	_detail.add_child(Ui.row([Ui.button("Drive", play), Ui.button("Remix", func() -> void: play(randi_range(1, 9999))),
 		Ui.button("Unfavorite" if last_song in Library.favorites else "Favorite", func() -> void: Library.toggle_favorite(last_song))]))
-	var extras := [_playlist_picker()]
+	var extras := [_playlist_picker(), Ui.button("Edit", func() -> void:
+		if not Library.analysis(last_song).is_empty():
+			var e := SongEditor.new()
+			e.key = last_song
+			Game.show_screen(e))]
 	if not s.included:
 		extras.append(Ui.button("Remove from list", func() -> void: Library.remove(last_song)))
 	_detail.add_child(Ui.row(extras))

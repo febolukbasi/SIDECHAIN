@@ -21,10 +21,17 @@ func _ready() -> void:
 	if not infinite:
 		var c: Dictionary = summary.counts
 		left.add_child(Ui.label("Perfect %d    Smooth %d    Clean %d    Clips %d    Crashes %d" % [c.Perfect, c.Smooth, c.Clean, c.clips, c.crashes], 18, Color(1, 1, 1, 0.7)))
+		if summary.get("bonus", 0) > 0:
+			left.add_child(Ui.label("Pull-up bonus %d" % summary.bonus, 22, Ui.WARM))
 		if not run.autopilot:
-			Garage.earn(summary.score / 1500.0)
+			Garage.earn((summary.score + summary.get("bonus", 0)) / 1500.0)
+		if run.challenge:
+			var won: bool = summary.score > run.challenge.score
+			left.add_child(Ui.label("%s %s's %d" % ["You beat" if won else "Not yet:", run.challenge.name, run.challenge.score], 26, Ui.WARM))
+		elif run.practiced:
+			left.add_child(Ui.label("Practice run, not ranked", 20, Ui.WARM))
 		var board := Scores.board_key(run.song_key, run.level, run.remix)
-		var rank := 0 if run.autopilot else Scores.add(board, {score = summary.score, accuracy = summary.accuracy, grade = summary.grade,
+		var rank := 0 if run.autopilot or run.practiced or run.challenge else Scores.add(board, {score = summary.score, accuracy = summary.accuracy, grade = summary.grade,
 			combo = summary.combo, date = Time.get_date_string_from_system()}, run.tape)
 		if rank == 1:
 			left.add_child(Ui.label("New best!", 26, Ui.WARM))
@@ -35,7 +42,12 @@ func _ready() -> void:
 	var again := Ui.button("Again", run.restart)
 	var buttons := [again]
 	if not infinite:
+		if not run.practiced and not run.challenge:
+			buttons.append(Ui.button("Save challenge", func() -> void:
+				var file := Challenge.save(run, summary.score)
+				run.hud.say("Saved %s\nSend it to a friend; they drop it on the game window." % file if file else "Could not save the file", 5)))
 		buttons.append(Ui.button("Remix", func() -> void:
+			run.challenge = {}
 			run.remix += 1
 			run.restart()))
 		buttons.append(Ui.button("Watch replay", func() -> void:

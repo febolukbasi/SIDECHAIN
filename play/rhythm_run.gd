@@ -57,6 +57,14 @@ var _song_index := 0
 var _old: Array[Node] = []
 var _goose := false
 var _honked := -1
+var practiced := false ## Rewound or looped, so the run isn't ranked.
+var loop := Vector2.ZERO ## Section being practiced, in seconds.
+var bonus := 0 ## Points from pulling up a drop for another go.
+var challenge := {} ## A friend's run to beat: see Challenge.
+var _pull_up := [] ## [drop start, drop end, offer runs out at]
+var _encore := [] ## Scores to go back to after the bonus drop, and when it ends.
+var _pulled := {}
+var _called := -1
 
 
 func _ready() -> void:
@@ -88,6 +96,8 @@ func _ready() -> void:
 	_goose = goose_remix
 	goose_remix = false
 	var audio := given_stream if given_stream else Library.stream(song_key)
+	if audio == null and challenge:
+		audio = SongMatch.simple_beat(given_track)
 	if audio == null:
 		Game.menu()
 		Library.import_failed.emit("The song file has moved or can't be read.")
@@ -105,8 +115,10 @@ func _ready() -> void:
 	_build_screen()
 	wait.queue_free()
 	_set_judge()
-	if mode == Mode.SONG and given_track == null and not autopilot:
+	if mode == Mode.SONG and (given_track == null or challenge) and not autopilot:
 		_add_ghost()
+	for s in car.find_children("*", "CarSound", false, false):
+		(s as CarSound).song_key = int(Library.analysis(song_key).get("key", -1)) if Library.songs.has(song_key) else -1
 	here = Vector2(track.distance_at(-3.0), 0)
 	_place_car(-3.0)
 	ready_to_start.emit()
@@ -152,6 +164,10 @@ func _build_screen() -> void:
 	pause.actions = {"Quit to menu": Game.menu}
 	if given_track == null:
 		pause.actions = {"Restart": restart, "Quit to menu": Game.menu}
+		if mode == Mode.SONG:
+			pause.actions.merge({"Loop this part": practice.bind(false), "Loop the next drop": practice.bind(true), "Stop looping": func() -> void:
+				loop = Vector2.ZERO
+				pause.close()})
 	layer.add_child(pause)
 	rig.view_changed.connect(func(text: String) -> void:
 		hud.say(text)
@@ -170,14 +186,16 @@ func _set_judge() -> void:
 	judge.corner_rated.connect(func(text: String, _q: float) -> void:
 		hud.rate(text)
 		if text == "Perfect":
-			Game.mix.perfect())
+			Game.mix.perfect()
+			if judge.rated_kind == 2:
+				_offer_pull_up())
 	judge.clipped.connect(func() -> void:
 		hud.rate("Clip")
 		Game.sfx.play("clip"))
 
 
 func _add_ghost() -> void:
-	ghost = Scores.ghost(Scores.board_key(song_key, level, remix))
+	ghost = challenge.recording if challenge else Scores.ghost(Scores.board_key(song_key, level, remix))
 	if ghost == null:
 		return
 	ghost_car = Car.new()
@@ -200,6 +218,9 @@ func restart() -> void:
 	again.mode = mode
 	again.playlist = playlist
 	again.recording = recording
+	again.challenge = challenge
+	if challenge:
+		again.given_track = challenge.track
 	Game.show_screen(again)
 
 
@@ -241,10 +262,82 @@ func _physics_process(dt: float) -> void:
 	if ghost and time < ghost.end():
 		ghost.show(time, ghost_car)
 	_check_lost(time, dt)
+	_special_moments(time)
 	if mode in [Mode.ZEN, Mode.SURVIVAL]:
 		_continue(time)
 	elif time >= track.song_length - 0.05 and not _done:
 		_finish()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("rewind") and mode == Mode.SONG and not wait_to_begin and not _done and clock and clock.time > 1.0:
+		if not _pull_up.is_empty() and clock.time < _pull_up[2]:
+			# A drop that good gets another go, for bonus points on the side.
+			_encore = [judge._snapshot(), _pull_up[1]]
+			_pulled[_pull_up[0]] = true
+			var back: float = _pull_up[0] - 3.0
+			_pull_up = []
+			hud.say("Pull up!", 1.5)
+			_jump(back)
+		elif _encore.is_empty():
+			practiced = true
+			_jump(maxf(clock.time - 3.0, 0.0))
+			hud.say("Rewind (unranked)", 1.2)
+
+
+## Repeats four bars around here, or the next drop, until told to stop.
+func practice(drop: bool) -> void:
+	var beats := track.beat_times
+	var from := maxi(int(track.beat_at(clock.time)) - 4, 0)
+	if drop:
+		for d in track.drops:
+			if beats[d] > clock.time:
+				from = maxi(d - 4, 0)
+				break
+	loop = Vector2(beats[from], beats[mini(from + (24 if track.half_time else 16), beats.size() - 1)])
+	practiced = true
+	pause.close()
+	_jump(loop.x)
+	hud.say("Looping. Stop from the menu.", 2)
+
+
+func _jump(to: float) -> void:
+	Game.sfx.play("scratch", 1.2)
+	clock.seek(to)
+	tape.cut(to)
+	judge.jump(to)
+	_lost = 0.0
+	_immune = REJOIN_IMMUNITY
+	_called = -1
+	_place_car(to)
+
+
+func _offer_pull_up() -> void:
+	var c := track.corner_at(clock.time - 0.2)
+	if mode == Mode.SONG and not wait_to_begin and _encore.is_empty() and c[3] == 2 and not _pulled.has(c[0]):
+		_pull_up = [c[0], c[1], clock.time + 4.0]
+		hud.say("Perfect drop.  Z / D-pad left: pull up!", 3)
+
+
+func _special_moments(time: float) -> void:
+	if loop.y > 0.0 and time > loop.y:
+		_jump(loop.x)
+	if not _encore.is_empty() and time > _encore[1] + 0.5:
+		var won := maxi(judge.score - _encore[0][0], 0)
+		bonus += won
+		judge._restore(_encore[0])
+		_encore = []
+		hud.say("Bonus %d" % won, 2)
+	# Call and response: two beats of light and sound say which way, then you answer with a drift.
+	var beat := int(track.beat_at(time))
+	if beat != _called and time > 0.0:
+		_called = beat
+		for start: float in judge.answers:
+			var away := roundi(track.beat_at(start) - beat)
+			if away == 4 or away == 3:
+				var way: int = track.corner_at(start + 0.1)[2]
+				hud.rate("<<<" if way < 0 else ">>>")
+				Game.sfx.play("perfect", 1.0 if way < 0 else 1.335)
 
 
 func _check_lost(time: float, dt: float) -> void:
@@ -314,8 +407,9 @@ func _finish() -> void:
 		_bank()
 		clock.stop()
 		summary = {score = total.score, accuracy = total.sum / maxi(total.beats, 1), grade = "", combo = total.combo, counts = {}, songs = total.songs}
+	summary.bonus = bonus
 	finished.emit(summary)
-	if given_track:
+	if wait_to_begin or given_track and not challenge:
 		return
 	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 		car.player_controlled = false

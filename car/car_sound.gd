@@ -14,6 +14,8 @@ var _turbo: AudioStreamPlayer3D
 var _electric := false
 var _jet := false
 var _load := 0.0
+## Pitch class (0 = C) the tires sing in during a song. -1 for ordinary tires.
+var song_key := -1
 
 static var _engines := {} ## Engine id -> [pulling loop, coasting loop].
 
@@ -37,6 +39,7 @@ func _ready() -> void:
 	var squeal := {}
 	for i in 36:
 		squeal[int(rng.randfn(880, 70))] = rng.randf_range(0.3, 1)
+	squeal[880] = 3.0 # A clear note in the middle, so it can be tuned.
 	_squeal = _player(_tones(squeal, 1.0, 3), "Tires")
 	var wind := {}
 	for i in 60:
@@ -95,6 +98,20 @@ static func _tones(parts: Dictionary, seconds: float, noise_seed: int) -> AudioS
 	return wav
 
 
+## Moves a pitch (1 = the note A) to the song's nearest root or fifth.
+static func in_key(pitch: float, tonic: int) -> float:
+	if tonic < 0:
+		return pitch
+	var at := log(pitch) / log(2.0) * 12.0 + 9.0
+	var best := INF
+	for octave in range(-1, 3):
+		for step: int in [0, 7]:
+			var note := tonic + step + octave * 12.0
+			if absf(note - at) < absf(best - at):
+				best = note
+	return pow(2.0, (best - 9.0) / 12.0)
+
+
 func _physics_process(dt: float) -> void:
 	var gas := car.brake if car.gear == -1 else car.throttle
 	_load = move_toward(_load, gas, 8 * dt)
@@ -112,6 +129,6 @@ func _physics_process(dt: float) -> void:
 		if w.grounded:
 			rub += clampf(w.slip - 0.9, 0, 1.5) * clampf(Vector2(w.spin * CarSpec.WHEEL_RADIUS - w.v_forward, w.v_right).length() / 8.0, 0, 1)
 	_squeal.volume_linear = lerpf(_squeal.volume_linear, clampf(rub / 4.0, 0, 0.7), 1.0 - exp(-14 * dt))
-	_squeal.pitch_scale = 0.85 + clampf(car.speed / 60.0, 0, 0.35)
+	_squeal.pitch_scale = in_key(0.85 + clampf(car.speed / 60.0, 0, 0.35), song_key)
 	_wind.volume_linear = clampf(car.speed * car.speed / 3600.0, 0, 0.8)
 	_wind.pitch_scale = 0.7 + clampf(car.speed / 80.0, 0, 0.7)

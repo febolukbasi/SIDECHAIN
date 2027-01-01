@@ -7,7 +7,9 @@ static var folder := "user://scores"
 
 
 static func board_key(song: String, level: int, remix: int) -> String:
-	return "%s-%d-%d" % [song.validate_filename(), level, remix]
+	# An edited song has different roads, so it gets its own board.
+	var edit: Dictionary = Library.edits.get(song, {})
+	return "%s-%d-%d%s" % [song.validate_filename(), level, remix, "-%d" % (JSON.stringify(edit).hash() & 0xFFFFFF) if edit else ""]
 
 
 static func top(board: String) -> Array:

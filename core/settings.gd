@@ -29,6 +29,10 @@ var path := "user://settings.json"
 @export_range(0, 1.5, 0.05) var glow := 1.0
 @export_range(0, 1, 0.05) var flashes := 0.8
 @export_range(0, 3, 1) var color_mode := 0.0 ## 0 song colors, then three colorblind-safe lane colors.
+@export var fullscreen := false
+@export var vsync := true
+@export_range(0.5, 1, 0.05) var render_scale := 1.0 ## Lower is faster and softer.
+@export_range(0, 240, 10) var frame_limit := 0.0 ## 0 for no limit.
 @export_group("Garage")
 @export var everything_unlocked := false
 @export var damage_looks := true
@@ -59,6 +63,8 @@ const BINDINGS := {
 	clutch = [[KEY_SHIFT, KEY_PERIOD], [JOY_BUTTON_X], []],
 	shift_up = [[KEY_E], [JOY_BUTTON_RIGHT_SHOULDER], []],
 	shift_down = [[KEY_Q], [JOY_BUTTON_LEFT_SHOULDER], []],
+	rewind = [[KEY_Z, KEY_BACKSPACE], [JOY_BUTTON_DPAD_LEFT], []],
+	talk = [[KEY_T], [JOY_BUTTON_LEFT_STICK], []],
 	repair = [[KEY_V], [JOY_BUTTON_DPAD_DOWN], []],
 	horn = [[KEY_H], [JOY_BUTTON_LEFT_STICK], []],
 	radio_next = [[KEY_N], [JOY_BUTTON_DPAD_RIGHT], []],
@@ -84,24 +90,81 @@ const BINDINGS := {
 func _init() -> void:
 	for action: String in BINDINGS:
 		InputMap.add_action(action, 0.05)
-		for key: Key in BINDINGS[action][0]:
-			var e := InputEventKey.new()
-			e.physical_keycode = key
-			InputMap.action_add_event(action, e)
-		for button: JoyButton in BINDINGS[action][1]:
-			var e := InputEventJoypadButton.new()
-			e.device = -1
-			e.button_index = button
-			InputMap.action_add_event(action, e)
-		for axis: Array in BINDINGS[action][2]:
-			var e := InputEventJoypadMotion.new()
-			e.device = -1
-			e.axis = axis[0]
-			e.axis_value = axis[1]
-			InputMap.action_add_event(action, e)
+		_bind(action)
 	for bus: String in ["Music", "Engine", "Tires", "Wind", "Effects"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+
+
+## The player's own controls: action -> [key or 0, pad button or -1]. Each replaces that half of the default.
+var remapped := {}
+
+
+func _bind(action: String) -> void:
+	InputMap.action_erase_events(action)
+	var mine: Array = remapped.get(action, [0, -1])
+	for key: Key in BINDINGS[action][0] if mine[0] == 0 else [mine[0]]:
+		var e := InputEventKey.new()
+		e.physical_keycode = key
+		InputMap.action_add_event(action, e)
+	for button: JoyButton in BINDINGS[action][1] if mine[1] < 0 else [mine[1]]:
+		var e := InputEventJoypadButton.new()
+		e.device = -1
+		e.button_index = button
+		InputMap.action_add_event(action, e)
+	# A remapped trigger or stick direction is replaced by its button.
+	for axis: Array in BINDINGS[action][2] if mine[1] < 0 else []:
+		var e := InputEventJoypadMotion.new()
+		e.device = -1
+		e.axis = axis[0]
+		e.axis_value = axis[1]
+		InputMap.action_add_event(action, e)
+
+
+func remap(action: String, event: InputEvent) -> bool:
+	var mine: Array = remapped.get(action, [0, -1]).duplicate()
+	if event is InputEventKey:
+		mine[0] = int(event.physical_keycode)
+	elif event is InputEventJoypadButton:
+		mine[1] = int(event.button_index)
+	else:
+		return false
+	remapped[action] = mine
+	_bind(action)
+	save()
+	return true
+
+
+func reset_controls() -> void:
+	var old := remapped.keys()
+	remapped = {}
+	for action: String in old:
+		_bind(action)
+	save()
+
+
+## What's bound, as text: "W / Up" or "A".
+func binding_text(action: String, pad: bool) -> String:
+	var names := []
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey and not pad:
+			names.append(OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode) if DisplayServer.get_name() != "headless" else e.physical_keycode))
+		elif e is InputEventJoypadButton and pad:
+			names.append({0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L stick click", 8: "R stick click", 9: "LB", 10: "RB", 11: "D-pad up", 12: "D-pad down", 13: "D-pad left", 14: "D-pad right"}.get(e.button_index, "Button %d" % e.button_index))
+		elif e is InputEventJoypadMotion and pad:
+			names.append({JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT"}.get(e.axis, "%s stick %s" % ["Left" if e.axis < 2 else "Right", ("right" if e.axis_value > 0 else "left") if e.axis % 2 == 0 else ("down" if e.axis_value > 0 else "up")]))
+	return " / ".join(names) if names else "-"
+
+
+func apply_picture() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if full != fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	get_viewport().scaling_3d_scale = render_scale
+	Engine.max_fps = int(frame_limit)
 
 
 func _ready() -> void:
@@ -111,7 +174,14 @@ func _ready() -> void:
 			Tunables.from_dict(self, data.get("settings"))
 			Tunables.from_dict(spec, data.get("car"))
 			player_name = str(data.get("name", player_name)).left(20)
+			if data.get("controls") is Dictionary:
+				for action: Variant in data.controls:
+					var v: Variant = data.controls[action]
+					if BINDINGS.has(action) and v is Array and v.size() == 2 and v[0] is float and v[1] is float:
+						remapped[action] = [int(v[0]), clampi(int(v[1]), -1, 30)]
+						_bind(action)
 	apply_volumes()
+	apply_picture()
 
 
 func save() -> void:
@@ -119,7 +189,7 @@ func save() -> void:
 	if f == null:
 		push_warning("Could not save settings: %s" % error_string(FileAccess.get_open_error()))
 		return
-	f.store_string(JSON.stringify({settings = Tunables.to_dict(self), car = Tunables.to_dict(spec), name = player_name}, "\t"))
+	f.store_string(JSON.stringify({settings = Tunables.to_dict(self), car = Tunables.to_dict(spec), name = player_name, controls = remapped}, "\t"))
 
 
 func apply_volumes() -> void:

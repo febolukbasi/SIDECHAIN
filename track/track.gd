@@ -65,6 +65,7 @@ static func make(song: Dictionary, song_key: String, difficulty: int, remix := 0
 func _generate(song: Dictionary, rng: RandomNumberGenerator, first_heading: float) -> void:
 	var L: Dictionary = LEVELS[level]
 	var calm: bool = song.confidence < 0.32
+	var wish: Dictionary = song.get("road", {}) ## The player's changes from the song editor.
 	var ticks := int((LEAD_IN + song_length + RUN_OUT) / TICK)
 	var quiet := PackedByteArray()
 	var build := PackedByteArray()
@@ -127,12 +128,19 @@ func _generate(song: Dictionary, rng: RandomNumberGenerator, first_heading: floa
 			if since_rest >= 5 + level * 2 and rng.randf() < 0.5:
 				kind = 0
 				shortest = 1.5
+		if _near(wish.get("rest", []), start):
+			kind = 0
+		elif _near(wish.get("drift", []), start) and kind == 0:
+			kind = 1
+			shortest = L.corner
 		var count := 4
 		while b + count < beat_times.size() and beat_times[b + count] - start < shortest and not drops.has(b + count):
 			count += 4
 		# Never leave a sliver before a drop: let the corner run into it.
 		if b + count < beat_times.size() and not drops.has(b + count) and drops.has(b + count + 4) and beat_times[b + count + 4] - beat_times[b + count] < L.corner * 0.75:
 			count += 4
+		if _near(wish.get("flip", []), start):
+			side = -side
 		if kind > 0:
 			if heading * side > 0.45:
 				side = -side
@@ -174,6 +182,9 @@ func _generate(song: Dictionary, rng: RandomNumberGenerator, first_heading: floa
 	pull = _smooth(_smooth(pull, L.blend * 0.5), L.blend * 0.5)
 	shift = _smooth(_smooth(shift, 1.2), 0.8)
 	half = _smooth(half, 1.5)
+	var roomy := clampf(wish.get("width", 1.0), 0.8, 1.5)
+	for i in ticks:
+		half[i] = clampf(half[i] * roomy, 1.7, 6.0)
 	slope = _smooth(_smooth(slope, 3.0), 2.0)
 
 	# 3. Integrate through time, writing a sample each STEP meters.
@@ -208,6 +219,19 @@ func _generate(song: Dictionary, rng: RandomNumberGenerator, first_heading: floa
 	for d in drops:
 		var exit := distance_at(beat_times[d])
 		tunnels.append([maxf(exit - speed[0] * 5.0, 0.0), exit])
+
+
+static func _near(list: Array, time: float) -> bool:
+	return list.any(func(v: float) -> bool: return absf(v - time) < 0.35)
+
+
+## Corners that answer a call: the first drift after a quiet stretch.
+func answers() -> Array:
+	var out := []
+	for i in range(1, corners.size()):
+		if corners[i][2] != 0 and corners[i - 1][2] == 0 and corners[i - 1][1] - corners[i - 1][0] >= 3.0 and corners[i][0] > 4.0:
+			out.append(i)
+	return out
 
 
 ## Moving average over `seconds`, run on tick data.

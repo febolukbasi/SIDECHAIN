@@ -5,6 +5,7 @@ extends Node
 signal changed
 signal analyzed(key: String)
 signal import_failed(reason: String)
+signal challenged(data: Dictionary)
 
 const INCLUDED := {
 	undertow = "Undertow", redline_ritual = "Redline Ritual", last_train_to_halcyon = "Last Train to Halcyon",
@@ -92,6 +93,13 @@ func import_paths(paths: PackedStringArray) -> void:
 				pending.append(path.path_join(f))
 			for d in DirAccess.get_directories_at(path):
 				pending.append(path.path_join(d))
+		elif path.get_extension().to_lower() == "sidechain":
+			seen += 1
+			var c := Challenge.open(path)
+			if c.is_empty():
+				import_failed.emit("That challenge file is damaged.")
+			else:
+				challenged.emit(c)
 		elif path.get_extension().to_lower() in TYPES:
 			seen += 1
 			added += int(_add(path))
@@ -255,6 +263,10 @@ static func corrected(song: Dictionary, edit: Dictionary) -> Dictionary:
 		if not s.drops.any(func(d: float) -> bool: return int(d) == beat):
 			s.drops.append(beat)
 	s.drops.sort()
+	s.road = {}
+	for what: String in ["flip", "rest", "drift"]:
+		s.road[what] = edit.get(what, [])
+	s.road.width = float(edit.get("width", 1.0))
 	return s
 
 

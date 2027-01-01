@@ -21,6 +21,9 @@ var counts := {Perfect = 0, Smooth = 0, Clean = 0, clips = 0, crashes = 0}
 var quality := 1.0
 var inside := true
 var best_moment := 0.0
+## What the corner just rated was: 1 drift, 2 drop sweep.
+var rated_kind := 0
+var answers := [] ## Start times of corners that count double.
 
 var _sum := 0.0
 var _beat_sum := 0.0
@@ -36,6 +39,7 @@ var _tap_cooldown := 0.0
 
 func _init(on: Track) -> void:
 	track = on
+	answers = track.answers().map(func(i: int) -> float: return track.corners[i][0])
 
 
 func accuracy() -> float:
@@ -113,6 +117,32 @@ static func rate(track: Track, car: Car, here: Vector2, time: float) -> float:
 	return lane * (0.3 + style * 0.5 + timing * 0.2)
 
 
+## Call after the song jumps to another moment.
+func jump(time: float) -> void:
+	_beat = -1
+	_beat_sum = 0.0
+	_beat_ticks = 0
+	_corner = []
+	_corner_sum = 0.0
+	_corner_ticks = 0
+	_next_clip = 0
+	while _next_clip < track.clips.size() and track.clips[_next_clip][0] < track.distance_at(time):
+		_next_clip += 1
+
+
+func _snapshot() -> Array:
+	return [score, combo, best_combo, beats, _sum, counts.duplicate()]
+
+
+func _restore(s: Array) -> void:
+	score = s[0]
+	combo = s[1]
+	best_combo = s[2]
+	beats = s[3]
+	_sum = s[4]
+	counts = s[5]
+
+
 func _finish_beat(q: float) -> void:
 	beats += 1
 	_sum += q
@@ -131,10 +161,11 @@ func _finish_corner() -> void:
 		if q > _best_corner:
 			_best_corner = q
 			best_moment = _corner[0]
+		rated_kind = _corner[3]
 		for r: Array in RATINGS:
 			if q >= r[0]:
 				counts[r[1]] += 1
-				score += int(500 * q * (tier() + 1))
+				score += int(500 * q * (tier() + 1)) * (2 if _corner[0] in answers else 1)
 				corner_rated.emit(r[1], q)
 				break
 	_corner_sum = 0.0

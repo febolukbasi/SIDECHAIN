@@ -5,7 +5,7 @@ class_name SongAnalyzer
 ## Uses the loudness of three frequency bands rather than full spectra. That is enough for
 ## music with any pulse, and keeps it fast enough to need no native code.
 
-const VERSION := 1
+const VERSION := 2
 const RATE := 22050.0
 const HOP := 256
 const FRAME := HOP / RATE ## Seconds per analysis frame.
@@ -53,12 +53,44 @@ static func analyze(stream: AudioStream, progress := Callable()) -> Dictionary:
 	if progress.is_valid():
 		progress.call(1.0)
 	return {
-		version = VERSION, length = snappedf(length, 0.001), confidence = snappedf(confidence, 0.001),
+		key = tonic(stream), version = VERSION, length = snappedf(length, 0.001), confidence = snappedf(confidence, 0.001),
 		bpm = snappedf(_median_bpm(beats), 0.01), beats = _rounded(beats, 0.0001), bar = bar,
 		energy = _rounded(energy, 0.001), accents = _rounded(accents, 0.001),
 		drops = parts.drops, builds = parts.builds, quiet = parts.quiet,
 		fingerprint = Marshalls.raw_to_base64(envelope.compress(FileAccess.COMPRESSION_DEFLATE)), fingerprint_size = envelope.size(),
 	}
+
+
+## The pitch class the song leans on, 0 for C to 11 for B, from short samples across the song.
+static func tonic(stream: AudioStream) -> int:
+	const SIZE := 2048
+	const SPOTS := 48
+	var heard := PackedFloat32Array()
+	heard.resize(12)
+	var playback := stream.instantiate_playback()
+	var scale := AudioServer.get_mix_rate() / RATE * 4.0 # A quarter of the rate is plenty below 900 Hz.
+	var rate := RATE / 4.0
+	for spot in SPOTS:
+		playback.start(minf(stream.get_length(), MAX_SECONDS) * (spot + 0.5) / SPOTS)
+		var block := playback.mix_audio(scale, SIZE)
+		if block.size() < SIZE:
+			continue
+		for note in 36:
+			# Goertzel: how strongly one frequency is present. From A2, above the kick drum, up three octaves, lower ones counting more.
+			var w := 2.0 * cos(TAU * 110.0 * pow(2.0, note / 12.0) / rate)
+			var a := 0.0
+			var b := 0.0
+			for s in block:
+				var c := s.x + s.y + w * a - b
+				b = a
+				a = c
+			heard[(note + 9) % 12] += sqrt(maxf(a * a + b * b - w * a * b, 0.0)) / (1 + note / 12)
+	var best := 0
+	for i in 12:
+		# A tonic usually has its fifth around too.
+		if heard[i] + heard[(i + 7) % 12] * 0.5 > heard[best] + heard[(best + 7) % 12] * 0.5:
+			best = i
+	return best
 
 
 static func _rounded(values: Variant, step: float) -> Array:

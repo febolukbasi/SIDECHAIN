@@ -19,6 +19,11 @@ func capture(time: float, car: Car) -> void:
 		data.append_array(car.state())
 
 
+## Forgets everything from a moment on.
+func cut(time: float) -> void:
+	data = data.slice(0, clampi(int((time - start) * RATE), 0, count()) * STRIDE)
+
+
 func count() -> int:
 	return data.size() / STRIDE
 
