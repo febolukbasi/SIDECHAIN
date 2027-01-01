@@ -48,6 +48,7 @@ func home() -> void:
 	var items: Array = [Ui.label("SIDECHAIN", 84), Ui.label("drift between the beats", 22, Color(1, 1, 1, 0.55)), Ui.label("", 20), first,
 		Ui.button("Quick play", quick_play),
 		Ui.button("Infinite", infinite),
+		Ui.button("Play with friends", func() -> void: Game.show_screen(RoomScreen.new())),
 		Ui.button("Driving practice", func() -> void: Game.show_screen(load("res://world/test_area.tscn").instantiate())),
 		Ui.button("Match sound to your speakers", func() -> void: Game.show_screen(Calibration.new())),
 		Ui.button("Quit", get_tree().quit)]

@@ -8,6 +8,7 @@ const SKIDS := 1500
 @export var paint := Color("d8572a")
 ## Smoke, skid marks and headlights. Off for ghosts.
 var effects := true
+var headlights := true
 
 var car: Car
 var _hubs: Array[Node3D] = []
@@ -141,7 +142,7 @@ func _build_shell() -> void:
 		pipe.bottom_radius = 0.045
 		pipe.height = 0.16
 		_add(pipe, material(Color("9a9a9a"), 1, 0.3), Vector3(side * 0.42, 0.28, 2.06)).rotation.x = PI / 2
-		if not effects:
+		if not effects or not headlights:
 			continue
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(side * 0.5, 0.55, -2.1)

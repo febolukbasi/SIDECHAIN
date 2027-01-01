@@ -29,6 +29,11 @@ var path := "user://settings.json"
 @export_range(0, 1.5, 0.05) var glow := 1.0
 @export_range(0, 1, 0.05) var flashes := 0.8
 @export_range(0, 3, 1) var color_mode := 0.0 ## 0 song colors, then three colorblind-safe lane colors.
+@export_group("Online")
+@export var room_stream := true ## Lets a room hear your song when they don't have it.
+@export_range(1, 100, 1) var upload_mbps := 8.0
+@export_range(0, 2, 1) var collisions := 1.0 ## With other players outside rhythm modes: 0 off, 1 soft, 2 on.
+@export_range(0, 1, 0.05) var fade_near_cars := 0.6
 @export_group("Volume")
 @export_range(0, 1, 0.05) var music_volume := 0.8
 @export_range(0, 1, 0.05) var engine_volume := 0.7
@@ -38,6 +43,7 @@ var path := "user://settings.json"
 
 ## The car's tuning lives here so it survives restarts.
 var spec := CarSpec.new()
+var player_name := "Driver"
 
 # Each action: keys, pad buttons, then pad axes as [axis, direction].
 # The left hand (WASD) or right hand (arrows , . /) can drive alone.
@@ -97,6 +103,7 @@ func _ready() -> void:
 		if data is Dictionary:
 			Tunables.from_dict(self, data.get("settings"))
 			Tunables.from_dict(spec, data.get("car"))
+			player_name = str(data.get("name", player_name)).left(20)
 	apply_volumes()
 
 
@@ -105,7 +112,7 @@ func save() -> void:
 	if f == null:
 		push_warning("Could not save settings: %s" % error_string(FileAccess.get_open_error()))
 		return
-	f.store_string(JSON.stringify({settings = Tunables.to_dict(self), car = Tunables.to_dict(spec)}, "\t"))
+	f.store_string(JSON.stringify({settings = Tunables.to_dict(self), car = Tunables.to_dict(spec), name = player_name}, "\t"))
 
 
 func apply_volumes() -> void:

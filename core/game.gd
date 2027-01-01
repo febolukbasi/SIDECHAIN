@@ -4,11 +4,21 @@ extends Node
 var screen: Node
 var sfx := Sfx.new()
 var mix: MusicMix
+var room_note := "" ## Why the last room closed.
+var room_results := []
+var visiting := false ## In a shared place such as the city, rather than the lobby.
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	mix = MusicMix.new()
+	Net.round_begins.connect(func(_at: float) -> void: show_screen(OnlineRun.new()))
+	Net.place_changed.connect(_on_place)
+	Net.left.connect(func(reason: String) -> void:
+		room_note = reason
+		if screen is OnlineRun or screen is RoomScreen or visiting:
+			visiting = false
+			show_screen(RoomScreen.new()))
 	add_child(sfx)
 	# Merged into the default so it also reaches menus that sit on a CanvasLayer.
 	ThemeDB.get_default_theme().merge_with(Ui.make_theme())
@@ -24,6 +34,20 @@ func show_screen(next: Node) -> void:
 		screen.queue_free()
 	screen = next
 	get_tree().root.add_child.call_deferred(next)
+
+
+## Everyone in a room moves between shared places together.
+func _on_place(where: String) -> void:
+	visiting = where != "lobby"
+	show_screen(RoomScreen.new())
+
+
+## Where "quit" leads: back to the room when in one.
+func leave_screen() -> void:
+	if Net.online():
+		show_screen(RoomScreen.new())
+	else:
+		menu()
 
 
 func menu() -> void:

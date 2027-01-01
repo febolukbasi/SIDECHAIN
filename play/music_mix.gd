@@ -13,8 +13,8 @@ var _stumble := 0.0
 var _last_beat := -1
 ## 0 in the open, 1 inside a tunnel.
 var echo := 0.0
-## Limits which part of the song this player controls in Band Mode: -1 means all of it.
-var band := -1
+## Band Mode: how well each of the six bands of the song is being played, 0..1. Empty otherwise.
+var parts := PackedFloat32Array()
 
 
 func _init() -> void:
@@ -38,6 +38,7 @@ func _effect(i: int) -> AudioEffect:
 
 ## Plain, untouched music for menus and cruising.
 func reset() -> void:
+	parts = []
 	_apply(1.0, 1.0, 0.0, 0.0)
 	(_effect(REVERB) as AudioEffectReverb).wet = 0.0
 
@@ -73,4 +74,12 @@ func _apply(open: float, reveal: float, bass: float, stumble_now: float) -> void
 	eq.set_band_gain_db(1, bass * 5.0) # 100 Hz
 	eq.set_band_gain_db(4, lerpf(-5.0, 0.0, reveal)) # 3.2 kHz
 	eq.set_band_gain_db(5, lerpf(-8.0, 0.5, reveal)) # 10 kHz
+	if not parts.is_empty():
+		(_effect(LOW_PASS) as AudioEffectFilter).cutoff_hz = 20500.0 * (1.0 - stumble_now * 0.95)
+		for i in 6:
+			eq.set_band_gain_db(i, lerpf(-32.0, 0.0, sqrt(parts[i])))
+		open = 1.0
+	else:
+		eq.set_band_gain_db(2, 0.0)
+		eq.set_band_gain_db(3, 0.0)
 	(_effect(DUCK) as AudioEffectAmplify).volume_db = lerpf(-5.0, 0.0, open) - stumble_now * 9.0 - bass * 1.5

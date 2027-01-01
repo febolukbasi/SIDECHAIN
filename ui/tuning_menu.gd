@@ -9,6 +9,8 @@ var car: Car
 var title := ""
 ## Buttons above the tabs: text -> what it does.
 var actions := {}
+## Online the world keeps going while this is open.
+var pauses := true
 var _tabs := TabContainer.new()
 var _resume: Button
 
@@ -41,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			close()
 		else:
 			visible = true
-			get_tree().paused = true
+			get_tree().paused = pauses
 			_resume.grab_focus()
 
 

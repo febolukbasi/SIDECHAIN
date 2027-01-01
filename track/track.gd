@@ -29,6 +29,8 @@ var drops := PackedInt32Array()
 var bar := 0
 var half_time := false
 var road_half := ROAD_HALF
+## Seconds behind the song this car should be, for following another car. Never changes the beats.
+var lag := 0.0
 # Per sample:
 var points := PackedVector3Array()
 var times := PackedFloat32Array()
@@ -236,6 +238,12 @@ func widen(slot: int, slots: int) -> void:
 		c[1] += shift
 
 
+## Narrows the lane steadily toward the end.
+func shrink(to: float) -> void:
+	for i in lane_halves.size():
+		lane_halves[i] *= lerpf(1.0, to, float(i) / lane_halves.size())
+
+
 func total_length() -> float:
 	return (points.size() - 1) * STEP
 
@@ -246,6 +254,7 @@ func index_at(distance: float) -> int:
 
 ## Where the car should be at a song time.
 func distance_at(time: float) -> float:
+	time -= lag
 	var i := clampi(times.bsearch(time) - 1, 0, times.size() - 2)
 	return (i + clampf((time - times[i]) / (times[i + 1] - times[i]), 0, 1)) * STEP
 
