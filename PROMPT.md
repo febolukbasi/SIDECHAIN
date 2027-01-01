@@ -3,11 +3,13 @@
 **Status: ON HOLD.** Do not build anything until the owner says "start".
 Until then, only add their new ideas under "Additions". Where an addition
 conflicts with the original prompt, the newest addition wins.
-Read `PLAN.md` too: it has the build order, technical decisions, and proposed ideas.
+Read `PLAN.md` too: it has the build order, technical decisions, and approved extra ideas.
 
 ## Additions
 
-_None yet._
+- 2027-01-01: All ideas in `PLAN.md` section 1 are approved.
+- 2027-01-01: Target RTX 3060 performance (owner has a 3060 Ti). Controller and keyboard matter equally.
+- 2027-01-01: Full freedom on music. Favor drum and bass; see `PLAN.md` section 8.
 
 ## Original prompt (saved 2026-12-30, word for word)
 

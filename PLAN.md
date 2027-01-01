@@ -1,29 +1,35 @@
 # SIDECHAIN: plan
 
 **ON HOLD until the owner says "start".** `PROMPT.md` is the brief; this file is how to build it.
-Section 1 is proposals only: nothing there is in scope until the owner picks it.
+Section 1 was approved by the owner on 2027-01-01 and is in scope.
 API notes are from memory and marked (verify) where they matter; nothing here has been tested.
 
-## 1. Proposed ideas (owner picks)
+## 1. Approved extra ideas
 
-| # | Idea | Why | Cost |
-|---|---|---|---|
-| 1 | **Drift rewind**: hold a button in solo and the car and song scrub back 3 seconds, tape-style. The run is marked unranked | Makes learning hard sections fun | M |
-| 2 | **Section practice**: loop the drop or any section, optionally at a slower road speed with the song unchanged | Best way to improve | S |
-| 3 | **Ghost of your best run** in rhythm mode, not only on the racetrack | Reuses replays | S |
-| 4 | **Call and response**: the song "plays" a drift with light, then you repeat it | Distinct musical moment | M |
-| 5 | **Smoke in the song's color**, thicker as combo grows | Shows score without text | S |
-| 6 | **Mix reveal**: each combo tier opens another frequency layer | Strengthens "your driving plays the song" | S |
-| 7 | **Song DNA card**: tempo, energy curve, and predicted difficulty before playing | Helps choose songs | S |
-| 8 | **Challenge file**: export track seed + ghost + score, with no audio inside | Play friends while they're offline | S |
-| 9 | **Daily road**: date-seeded track on an included song, same for everyone, no server | Reason to come back | S |
-| 10 | **Radio host** who comments on your driving and cars, through text first | Personality, supports the story | M |
-| 11 | **Car wash and dyno as rhythm minigames** | Small, funny garage extras | M |
-| 12 | **Goose escalation**: each win gives the goose a better car | Running joke | S |
-| 13 | **Quick Play**: one button, random favorite, last car, straight in | Less menu time | S |
-| 14 | **One-handed and hold-to-toggle controls** | Accessibility | S |
+| # | Idea | Why | Cost | Step |
+|---|---|---|---|---|
+| 1 | **Drift rewind**: hold a button in solo and the car and song scrub back 3 seconds, tape-style. The run is marked unranked | Makes learning hard sections fun | M | 9 |
+| 2 | **Section practice**: loop the drop or any section, optionally at a slower road speed with the song unchanged | Best way to improve | S | 5 |
+| 3 | **Ghost of your best run** in rhythm mode, not only on the racetrack | Reuses replays | S | 5 |
+| 4 | **Call and response**: the song "plays" a drift with light, then you repeat it | Distinct musical moment | M | 7 |
+| 5 | **Smoke in the song's color**, thicker as combo grows | Shows score without text | S | 5 |
+| 6 | **Mix reveal**: each combo tier opens another frequency layer | Strengthens "your driving plays the song" | S | 5 |
+| 7 | **Song DNA card**: tempo, energy curve, and predicted difficulty before playing | Helps choose songs | S | 7 |
+| 8 | **Challenge file**: export track seed + ghost + score, with no audio inside | Play friends while they're offline | S | 9 |
+| 9 | **Daily road**: date-seeded track on an included song, same for everyone, no server | Reason to come back | S | 7 |
+| 10 | **Radio host** who comments on your driving and cars, through text first | Personality, supports the story | M | 12 |
+| 11 | **Car wash and dyno as rhythm minigames** | Small, funny garage extras | M | 12 |
+| 12 | **Goose escalation**: each win gives the goose a better car | Running joke | S | 12 |
+| 13 | **Quick Play**: one button, random favorite, last car, straight in | Less menu time | S | 7 |
+| 14 | **One-handed and hold-to-toggle controls** | Accessibility | S | 1 |
 
-My picks for the first polished slice: 2, 3, 5, 6, 13. They are cheap and improve the core loop.
+| 15 | **Half-time / double-time**: in fast songs the lane flows at half tempo, then snaps to full tempo at the drop | Makes drum and bass driveable and the drop huge | S | 4 |
+| 16 | **Pull up!**: nail a drop perfectly in solo and you can rewind it for one bonus run, like a DJ reload. Optional; the bonus is scored separately | Real drum and bass tradition | S, after 1 | 9 |
+| 17 | **Double drop**: Infinite lines up the drops of two songs with matching tempos | Best moment in a DJ set | M | 12 |
+| 18 | **Tires in key**: tire squeal and horns are gently tuned to the song's key | Your car joins the song | M | 7 |
+| 19 | **Pirate radio**: find hidden antennas in the city to unlock stations | Reason to explore, fits the story | M | 10 |
+| 20 | **Best moment**: replays open on your highest-scoring drift | Instant highlight | S | 9 |
+| 21 | **Goose remix**: lose to the goose and it honks on the beat for your next song | It earned it | S | 12 |
 
 ## 2. Key technical decisions
 
@@ -118,9 +124,23 @@ sumo, pedestrians, song-part Band Mode, extra districts. Do not add empty menus 
 - Let data files define cars, missions, and songs, so content doesn't need new code.
 - No subagents unless the owner asks. Commit after each working piece in case usage runs out.
 
-## 7. Questions for the owner (defaults apply if unanswered)
+## 7. Owner's answers (2027-01-01)
 
-1. Which ideas from section 1? Default: 2, 3, 5, 6, 13.
-2. Graphics card and processor? Default: tune for an RTX 3060-class card.
-3. Controller or keyboard first? Default: controller, with keyboard fully supported.
-4. Which 3-5 of your own songs should feel great? Titles only, for style and tempo. Don't upload them.
+- **Ideas:** all of section 1.
+- **PC:** RTX 3060 Ti, but the 60 FPS target assumes a plain RTX 3060. Processor unknown.
+- **Input:** controller and keyboard matter equally. Tune and test both at every gate. Swap instantly
+  when either is touched. Keyboard steering needs its own smoothing so drift angles stay controllable.
+- **Music:** full freedom, with a soft spot for drum and bass.
+
+## 8. Included music (all original, made for the game)
+
+| Track | Style | BPM | What it tests |
+|---|---|---|---|
+| Undertow | Liquid drum and bass | 174 | Long flowing drifts, half-time lanes |
+| Redline Ritual | Heavy drum and bass | 176 | Fast flicks, huge drop |
+| Last Train to Halcyon | Synthwave | 104 | Easy first song |
+| Concrete Bloom | Melodic house | 124 | Steady beat, sidechain pumping |
+| Slow Weather | Ambient, no drums | about 70 | Low-confidence analysis, Zen |
+| Loose Bolts | Breakbeat with tempo changes | 128-140 | Changing tempo |
+
+Build Undertow first: it is the "one real song" for the step 5 gate, along with any song the owner imports.
