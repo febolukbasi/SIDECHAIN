@@ -1,0 +1,158 @@
+class_name TuningMenu
+extends PanelContainer
+## Sliders for every car value and setting, generated from their @export ranges.
+## Opening it pauses the game; closing it applies and saves.
+
+signal closed
+
+var car: Car
+var _tabs := TabContainer.new()
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	visible = false
+	set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
+	offset_left = -660
+	_tabs.tab_focus_mode = Control.FOCUS_ALL
+	add_child(_tabs)
+	_build()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("menu") and (visible or not get_tree().paused):
+		get_viewport().set_input_as_handled()
+		visible = not visible
+		get_tree().paused = visible
+		if visible:
+			_tabs.get_tab_bar().grab_focus()
+		else:
+			_apply()
+			Settings.save()
+			closed.emit()
+
+
+func _input(event: InputEvent) -> void:
+	# Tab moves focus between sliders by default; here it must close the menu.
+	if visible and event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
+		_unhandled_input(event)
+
+
+func _apply() -> void:
+	car.apply_spec()
+	Settings.apply_volumes()
+
+
+func _build() -> void:
+	var page := _tabs.current_tab
+	for child in _tabs.get_children():
+		_tabs.remove_child(child)
+		child.queue_free()
+	_page("Car", car.spec, {
+		"Drift style": func() -> void: _load_car(CarSpec.new()),
+		"Street style": func() -> void: _load_car(CarSpec.street()),
+	})
+	_page("Settings", Settings, {"Defaults": _default_settings})
+	_page_controls()
+	_tabs.current_tab = maxi(page, 0)
+
+
+func _load_car(from: CarSpec) -> void:
+	Tunables.from_dict(car.spec, Tunables.to_dict(from))
+	_apply()
+	_build.call_deferred()
+
+
+func _default_settings() -> void:
+	for t in Tunables.list(Settings):
+		Settings.set(t.name, Settings.get_script().get_property_default_value(t.name))
+	_apply()
+	_build.call_deferred()
+
+
+func _list(title: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = title
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	_tabs.add_child(scroll)
+	return rows
+
+
+func _page(title: String, target: Object, buttons: Dictionary) -> void:
+	var rows := _list(title)
+	var bar := HBoxContainer.new()
+	rows.add_child(bar)
+	for text: String in buttons:
+		var b := Button.new()
+		b.text = text
+		b.pressed.connect(buttons[text])
+		bar.add_child(b)
+	var group := ""
+	for t in Tunables.list(target):
+		if t.group != group:
+			group = t.group
+			var head := Label.new()
+			head.text = group
+			head.modulate = Color("ffb36b")
+			rows.add_child(head)
+		var row := HBoxContainer.new()
+		rows.add_child(row)
+		var label := Label.new()
+		label.text = t.name.capitalize()
+		label.custom_minimum_size.x = 240
+		row.add_child(label)
+		if t.is_bool:
+			var box := CheckButton.new()
+			box.button_pressed = target.get(t.name)
+			box.toggled.connect(func(on: bool) -> void: target.set(t.name, on))
+			row.add_child(box)
+			continue
+		var slider := HSlider.new()
+		slider.min_value = t.min
+		slider.max_value = t.max
+		slider.step = t.step
+		slider.value = target.get(t.name)
+		slider.size_flags_horizontal = SIZE_EXPAND_FILL
+		slider.size_flags_vertical = SIZE_FILL
+		slider.scrollable = false
+		row.add_child(slider)
+		var number := Label.new()
+		number.custom_minimum_size.x = 80
+		number.text = str(slider.value)
+		row.add_child(number)
+		slider.value_changed.connect(func(v: float) -> void:
+			target.set(t.name, v)
+			number.text = str(v)
+			if target == Settings:
+				Settings.apply_volumes())
+
+
+func _page_controls() -> void:
+	var text := Label.new()
+	text.text = CONTROLS
+	_list("Controls").add_child(text)
+
+
+const CONTROLS := """
+Action          Keyboard              Controller
+
+Throttle        W / Up                Right trigger
+Brake, reverse  S / Down              Left trigger
+Steer           A D / Left Right      Left stick
+Handbrake       Space  or  /          A
+Clutch kick     Shift  or  .          X
+Gear up, down   E, Q                  RB, LB
+Next camera     C                     Y
+Rear view       B  or  ,              Right stick click
+Look around     Right mouse drag      Right stick
+Photo camera    P                     D-pad up
+Reset car       R                     Back
+This menu       Tab / Esc             Start
+
+One hand: WASD side or arrow side works alone.
+Auto Throttle and Handbrake Is Toggle are in Settings.
+"""
