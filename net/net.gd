@@ -67,7 +67,7 @@ var _thread: Thread
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	multiplayer.peer_disconnected.connect(_on_peer_left)
-	multiplayer.connected_to_server.connect(func() -> void: _hello.rpc_id(1, PROTOCOL, _secret, Settings.player_name, _token))
+	multiplayer.connected_to_server.connect(func() -> void: _hello.rpc_id(1, PROTOCOL, _secret, Settings.player_name, _token, Garage.build.to_dict()))
 	multiplayer.connection_failed.connect(func() -> void: leave("Could not reach that room. The host may need to open their router or be on the same network."))
 	multiplayer.server_disconnected.connect(func() -> void: leave("The host closed the room."))
 	_token = randi()
@@ -126,6 +126,7 @@ func host() -> bool:
 	multiplayer.multiplayer_peer = peer
 	lan_code = RoomCode.encode(RoomCode.local_ip(), port, _secret)
 	players[1] = _new_player(Settings.player_name, 0)
+	players[1].build = Garage.build.to_dict()
 	roster_changed.emit()
 	return true
 
@@ -217,13 +218,13 @@ func _clear_round() -> void:
 
 func _new_player(named: String, slot: int) -> Dictionary:
 	return {name = named, slot = slot, source = "", progress = 0.0, loaded = false, spectator = false, score = 0, combo = 0,
-		quality = 1.0, accuracy = 0.0, out = false, wins = 0, done = false, paint = Color.from_hsv(slot * 0.137 + 0.03, 0.7, 0.85).to_html(false)}
+		quality = 1.0, accuracy = 0.0, out = false, wins = 0, done = false, build = {}}
 
 
 # Joining
 
 @rpc("any_peer", "call_remote", "reliable", CONTROL)
-func _hello(version: int, secret: int, named: String, token: int) -> void:
+func _hello(version: int, secret: int, named: String, token: int, build: Dictionary) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -249,6 +250,7 @@ func _hello(version: int, secret: int, named: String, token: int) -> void:
 		while players.values().any(func(p: Dictionary) -> bool: return p.slot == slot):
 			slot += 1
 		players[id] = _new_player(_clean(named, 20), slot)
+	players[id].build = CarBuild.from_dict(build).to_dict()
 	players[id].loaded = false
 	if in_round:
 		players[id].spectator = true
@@ -304,6 +306,20 @@ func _roster(list: Dictionary, songs: Array, who_plays: int, who_picks: int) -> 
 	dj = who_plays
 	picker = who_picks
 	roster_changed.emit()
+
+
+## Tells the room about a changed car.
+func share_build() -> void:
+	if online():
+		_new_build.rpc_id(1, Garage.build.to_dict())
+
+
+@rpc("any_peer", "call_local", "reliable", CONTROL)
+func _new_build(build: Dictionary) -> void:
+	var id := maxi(multiplayer.get_remote_sender_id(), 1)
+	if multiplayer.is_server() and players.has(id):
+		players[id].build = CarBuild.from_dict(build).to_dict()
+		_send_roster()
 
 
 # Shared clock: the quickest recent reply is the most trustworthy.

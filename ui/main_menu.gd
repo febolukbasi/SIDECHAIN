@@ -49,6 +49,7 @@ func home() -> void:
 		Ui.button("Quick play", quick_play),
 		Ui.button("Infinite", infinite),
 		Ui.button("Play with friends", func() -> void: Game.show_screen(RoomScreen.new())),
+		Ui.button("Garage", func() -> void: Game.show_screen(GarageScreen.new())),
 		Ui.button("Driving practice", func() -> void: Game.show_screen(load("res://world/test_area.tscn").instantiate())),
 		Ui.button("Match sound to your speakers", func() -> void: Game.show_screen(Calibration.new())),
 		Ui.button("Quit", get_tree().quit)]

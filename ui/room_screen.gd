@@ -112,7 +112,7 @@ func _room() -> void:
 	left.add_child(_status)
 	_people = VBoxContainer.new()
 	left.add_child(_people)
-	left.add_child(Ui.button("Leave room", func() -> void: Net.leave()))
+	left.add_child(Ui.row([Ui.button("Garage", func() -> void: Game.show_screen(GarageScreen.new())), Ui.button("Leave room", func() -> void: Net.leave())]))
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -156,7 +156,7 @@ func _fill() -> void:
 	for id: int in Net.players:
 		var p: Dictionary = Net.players[id]
 		var extra := "watching" if p.spectator else "%s  %d%%" % [p.source, p.progress * 100] if Net.in_round and p.source else ""
-		_people.add_child(Ui.row([Ui.label("●", 20, Color.from_string(p.paint, Color.WHITE)), Ui.label("%s%s" % [p.name, "  ★%d" % p.wins if p.wins else ""]), Ui.label(extra, 18, Color(1, 1, 1, 0.6))]))
+		_people.add_child(Ui.row([Ui.label("●", 20, CarBuild.from_dict(p.build).color("paint")), Ui.label("%s%s" % [p.name, "  ★%d" % p.wins if p.wins else ""]), Ui.label(extra, 18, Color(1, 1, 1, 0.6))]))
 	_status.text = ""
 	if Net.in_round:
 		_status.text = "Getting ready: %s\n%s" % [Net.meta.get("title", "..."), Net.stream_estimate()]

@@ -12,6 +12,7 @@ func _ready() -> void:
 	add_child(Atmosphere.new())
 	_build_ground()
 	car.spec = Settings.spec
+	car.build = Garage.build
 	car.position = Vector3(0, 0.1, 60)
 	add_child(car)
 	car.add_child(CarBody.new())
@@ -25,7 +26,7 @@ func _ready() -> void:
 	var menu := TuningMenu.new()
 	menu.car = car
 	menu.title = "Test area"
-	menu.actions = {"Quit to menu": Game.menu}
+	menu.actions = {"Garage": func() -> void: Game.show_screen(GarageScreen.new()), "Quit to menu": Game.menu}
 	layer.add_child(menu)
 	rig.view_changed.connect(func(title: String) -> void:
 		hud.say(title)
@@ -34,7 +35,7 @@ func _ready() -> void:
 	hud.say("Hold the throttle, tap the handbrake, then steer into the slide.     Tab / Start: tuning and controls", 7)
 
 
-func _rumble_crash(strength: float) -> void:
+func _rumble_crash(strength: float, _push: Vector3) -> void:
 	for pad in Input.get_connected_joypads():
 		Input.start_joy_vibration(pad, 0.3 * Settings.vibration, clampf(strength / 12, 0.2, 1) * Settings.vibration, 0.25)
 

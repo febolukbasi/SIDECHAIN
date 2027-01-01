@@ -10,20 +10,28 @@ var _pull: AudioStreamPlayer3D
 var _coast: AudioStreamPlayer3D
 var _squeal: AudioStreamPlayer3D
 var _wind: AudioStreamPlayer3D
+var _turbo: AudioStreamPlayer3D
+var _electric := false
+var _jet := false
 var _load := 0.0
+
+static var _engines := {} ## Engine id -> [pulling loop, coasting loop].
 
 
 func _ready() -> void:
 	car = get_parent()
-	# Half-order harmonics of the crank; every fourth is a firing pulse of a four-cylinder.
-	var pull := {}
-	var coast := {}
-	for n in range(1, 33):
-		var beat := 1.0 if n % 4 == 0 else 0.35 if n % 2 == 0 else 0.16
-		pull[n * 25] = beat / pow(n, 0.55)
-		coast[n * 25] = beat / pow(n, 1.15)
-	_pull = _player(_tones(pull, 0.4, 1), "Engine")
-	_coast = _player(_tones(coast, 0.4, 2), "Engine")
+	var e: Dictionary = CarBuild.ENGINES[car.build.engine]
+	_electric = car.build.engine == "electric"
+	_jet = car.build.engine == "jet"
+	if not _engines.has(car.build.engine):
+		_engines[car.build.engine] = [_tones(_harmonics(e, 0.0), 0.4, 1), _tones(_harmonics(e, 0.6), 0.4, 2)]
+	_pull = _player(_engines[car.build.engine][0], "Engine")
+	_coast = _player(_engines[car.build.engine][1], "Engine")
+	if car.spec.turbo > 0.0 or _jet:
+		var whistle := {}
+		for f: int in [1500, 1510, 1525, 3010]:
+			whistle[f] = 1.0 if f < 2000 else 0.3
+		_turbo = _player(_tones(whistle, 0.4, 5), "Engine")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var squeal := {}
@@ -35,6 +43,17 @@ func _ready() -> void:
 		var f := rng.randi_range(60, 900)
 		wind[f] = 120.0 / (120.0 + f)
 	_wind = _player(_tones(wind, 1.0, 4), "Wind")
+
+
+## Half orders of the crank: the firing pulse is strongest, unevenness fills in between.
+static func _harmonics(e: Dictionary, soft: float) -> Dictionary:
+	var out := {}
+	var fires: int = e.fires
+	for n in range(1, 49):
+		var beat: float = 1.0 if n % fires == 0 else e.rough * (0.6 if n % 2 == 0 else 0.35)
+		if beat > 0.0:
+			out[n * 25] = beat / pow(n, e.bright + soft)
+	return out
 
 
 func _player(stream: AudioStreamWAV, bus: String) -> AudioStreamPlayer3D:
@@ -83,8 +102,11 @@ func _physics_process(dt: float) -> void:
 	var pitch := clampf(car.rpm() / ENGINE_LOOP_RPM, 0.2, 4)
 	_pull.pitch_scale = pitch
 	_coast.pitch_scale = pitch
+	if _turbo:
+		_turbo.pitch_scale = 0.3 + 1.4 * (revs if _jet else car.boost)
+		_turbo.volume_linear = 0.16 * (revs if _jet else car.boost * car.boost)
 	_pull.volume_linear = _load * (0.35 + 0.5 * revs)
-	_coast.volume_linear = (1.0 - _load * 0.7) * (0.3 + 0.25 * revs)
+	_coast.volume_linear = (1.0 - _load * 0.7) * ((0.3 if not _electric else 0.0) + 0.25 * revs)
 	var rub := 0.0
 	for w in car.wheels:
 		if w.grounded:

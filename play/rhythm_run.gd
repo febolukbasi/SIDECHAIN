@@ -123,6 +123,7 @@ func begin(audio: AudioStream, lead := 3.0) -> void:
 
 func _build_car() -> void:
 	car.spec = Settings.spec
+	car.build = Garage.build
 	car.puppet = mode == Mode.REPLAY
 	car.player_controlled = not autopilot and mode != Mode.REPLAY
 	add_child(car)
@@ -174,9 +175,11 @@ func _add_ghost() -> void:
 		return
 	ghost_car = Car.new()
 	ghost_car.puppet = true
+	ghost_car.build = CarBuild.from_dict(Garage.build.to_dict())
+	ghost_car.build.colors.merge({paint = "9fb4c8", glow = "000000"}, true)
+	ghost_car.build.parts.wrap = 0
 	add_child(ghost_car)
 	var shell := CarBody.new()
-	shell.paint = Color("9fb4c8")
 	shell.effects = false
 	ghost_car.add_child(shell)
 	shell.fade(0.72)
@@ -246,7 +249,7 @@ func _check_lost(time: float, dt: float) -> void:
 		rejoin()
 
 
-func _on_crash(strength: float) -> void:
+func _on_crash(strength: float, _push: Vector3) -> void:
 	if _immune > 0.0 or judge == null or clock.time < 0.0:
 		return
 	if strength > 8.0:
@@ -288,7 +291,7 @@ func _process(dt: float) -> void:
 		Game.mix.echo = 1.0 if track.tunnels.any(func(t: Array) -> bool: return here.x > t[0] and here.x < t[1]) else 0.0
 		Game.mix.update(q, judge.tier(), beat, dt)
 		RenderingServer.global_shader_parameter_set("lane_light", 0.55 + 0.6 * q)
-		body.set_smoke_color(Color("e6e0da").lerp(_color, judge.tier() / 3.0))
+		body.set_smoke_color(Garage.build.color("smoke").lerp(_color, judge.tier() / 3.0))
 	air.env.glow_intensity = Settings.glow * (0.4 + pulse * 0.25)
 
 

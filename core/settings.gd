@@ -29,6 +29,9 @@ var path := "user://settings.json"
 @export_range(0, 1.5, 0.05) var glow := 1.0
 @export_range(0, 1, 0.05) var flashes := 0.8
 @export_range(0, 3, 1) var color_mode := 0.0 ## 0 song colors, then three colorblind-safe lane colors.
+@export_group("Garage")
+@export var everything_unlocked := false
+@export var damage_looks := true
 @export_group("Online")
 @export var room_stream := true ## Lets a room hear your song when they don't have it.
 @export_range(1, 100, 1) var upload_mbps := 8.0

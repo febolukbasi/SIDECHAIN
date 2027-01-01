@@ -1,6 +1,6 @@
 extends Node
 ## Saves pictures of a screen. Needs a display; see README.
-## Usage: godot res://tests/shots.tscn -- <folder> <menu | songs | run song level seconds... >
+## Usage: godot res://tests/shots.tscn -- <folder> <menu | songs | garage car... | run song level seconds... >
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -14,6 +14,25 @@ func _ready() -> void:
 			for i in 6:
 				await get_tree().process_frame
 			await save(args[0] + "/" + args[1])
+		"garage":
+			# Each name is a stock chassis, or "shuffle" and a number.
+			for i in range(2, args.size()):
+				var b: CarBuild
+				if args[i].begins_with("shuffle"):
+					var rng := RandomNumberGenerator.new()
+					rng.seed = int(args[i])
+					b = CarBuild.shuffled(rng)
+				else:
+					b = CarBuild.stock(args[i])
+				Garage.builds[0] = b
+				Garage.current = 0
+				var g := GarageScreen.new()
+				add_child(g)
+				for k in 4:
+					await get_tree().process_frame
+				await save("%s/garage_%d_%s" % [args[0], i, args[i]])
+				g.queue_free()
+				await get_tree().process_frame
 		"run":
 			var r := RhythmRun.new()
 			r.song_key = args[2]

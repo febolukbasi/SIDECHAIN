@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 Settings="*res://core/settings.gd"
 Library="*res://core/library.gd"
+Garage="*res://core/garage.gd"
 Net="*res://net/net.gd"
 Game="*res://core/game.gd"
 

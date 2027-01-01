@@ -4,7 +4,8 @@ extends RigidBody3D
 ## The body's origin sits on the ground under the center of mass; forward is -Z.
 ## Slides come only from tire forces. `stability` is the one optional outside torque.
 
-signal crashed(strength: float)
+## `push` is which way the car was knocked, in its own space.
+signal crashed(strength: float, push: Vector3)
 
 class Wheel:
 	var local: Vector3 ## Hub position at rest.
@@ -55,6 +56,8 @@ var engine_speed := CarSpec.IDLE_RPM / RPM
 var speed := 0.0
 var drift_angle := 0.0 ## Radians. Positive when the car travels to the right of its nose.
 var steer_angle := 0.0
+var boost := 0.0 ## Turbo pressure, 0 to 1.
+var build: CarBuild ## Looks and hull. Handling comes from `spec`.
 
 var _shift_left := 0.0
 var _limiter_time := 0.0
@@ -65,6 +68,8 @@ var _query := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
+	if build == null:
+		build = CarBuild.new()
 	if spec == null:
 		spec = CarSpec.new()
 	for i in 4:
@@ -76,7 +81,13 @@ func _ready() -> void:
 	angular_damp_mode = DAMP_MODE_REPLACE
 	physics_material_override = PhysicsMaterial.new()
 	physics_material_override.friction = 0.25
-	for box: Array in [[Vector3(1.7, 0.5, 4.1), Vector3(0, 0.55, 0.05)], [Vector3(1.2, 0.45, 1.5), Vector3(0, 1.0, 0.35)]]:
+	var ends := build.slices()
+	var roof := build.cabin_slices()
+	var wide: float = ends.map(func(s: Array) -> float: return s[1]).max()
+	var high: float = roof.map(func(s: Array) -> float: return s[3]).max()
+	var long: float = ends[-1][0] - ends[0][0]
+	for box: Array in [[Vector3(wide * 1.94, 0.5, long - 0.05), Vector3(0, 0.55, (ends[-1][0] + ends[0][0]) / 2)],
+			[Vector3(wide * 1.4, high - 0.78, (roof[-1][0] - roof[0][0]) * 0.6), Vector3(0, (high + 0.78) / 2, (roof[-1][0] + roof[0][0]) / 2)]]:
 		var c := CollisionShape3D.new()
 		c.shape = BoxShape3D.new()
 		c.shape.size = box[0]
@@ -105,7 +116,7 @@ func apply_spec() -> void:
 	for i in 4:
 		var w := wheels[i]
 		w.front = i < 2
-		w.local = Vector3(spec.track_width * (-0.5 if i % 2 == 0 else 0.5), CarSpec.WHEEL_RADIUS,
+		w.local = Vector3(spec.track_width * (-0.5 if i % 2 == 0 else 0.5) * (spec.front_track if w.front else 1.0), CarSpec.WHEEL_RADIUS - spec.ride_height,
 			-to_front if w.front else spec.wheelbase - to_front)
 		w.corner_mass = spec.mass * 0.5 * (spec.front_weight if w.front else 1.0 - spec.front_weight)
 
@@ -131,7 +142,7 @@ func launch(v: float) -> void:
 	_last_velocity = linear_velocity
 	speed = v
 	gear = 1
-	while gear < CarSpec.GEARS and v / CarSpec.WHEEL_RADIUS * spec.ratio(gear) * RPM > spec.redline * 0.7:
+	while gear < int(spec.gears) and v / CarSpec.WHEEL_RADIUS * spec.ratio(gear) * RPM > spec.redline * 0.7:
 		gear += 1
 	engine_speed = v / CarSpec.WHEEL_RADIUS * spec.ratio(gear)
 	for w in wheels:
@@ -160,7 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func shift(direction: int) -> void:
-	var next := clampi(gear + direction, -1, CarSpec.GEARS)
+	var next := clampi(gear + direction, -1, int(spec.gears))
 	if next != gear:
 		gear = next
 		_shift_left = spec.shift_time
@@ -240,7 +251,7 @@ func _physics_process(dt: float) -> void:
 
 	var hit := (linear_velocity - _last_velocity).length()
 	if hit > 2.5:
-		crashed.emit(hit)
+		crashed.emit(hit, global_basis.inverse() * (linear_velocity - _last_velocity))
 	_last_velocity = linear_velocity
 
 	var gas := throttle
@@ -339,6 +350,7 @@ func _drivetrain(dt: float, gas: float, stop: float) -> void:
 			if share[0 if w.front else 1] > 0.0:
 				spinning = maxf(spinning, (absf(w.spin * radius) - absf(w.v_forward)) / maxf(absf(w.v_forward), MIN_SLIP_SPEED))
 		gas *= 1.0 - Settings.traction_control * clampf((spinning - spec.peak_wheelspin) / 0.2, 0, 0.95)
+	boost = move_toward(boost, gas * smoothstep(0.25, 0.6, rpm() / spec.redline), dt * (1.4 if gas > 0.5 else 5.0))
 	var peak_side := tan(deg_to_rad(spec.peak_slip_degrees))
 	for w in wheels:
 		w.force = Vector2.ZERO
@@ -346,7 +358,7 @@ func _drivetrain(dt: float, gas: float, stop: float) -> void:
 
 	for step in SUBSTEPS:
 		var driven := (wheels[0].spin + wheels[1].spin) * 0.5 * share[0] + (wheels[2].spin + wheels[3].spin) * 0.5 * share[1]
-		var engine := spec.engine_torque(engine_speed * RPM, gas if _shift_left <= 0.0 else 0.0)
+		var engine := spec.engine_torque(engine_speed * RPM, gas if _shift_left <= 0.0 else 0.0, boost)
 		if engine_speed * RPM < CarSpec.IDLE_RPM:
 			engine = maxf(engine, 60.0)
 		# Torque that would match both sides within this substep, limited by what the clutch can hold.
@@ -405,7 +417,7 @@ func _auto_shift(dt: float, forward_speed: float) -> void:
 	# Gears follow road speed, so wheelspin in a drift doesn't cause hunting.
 	var road := absf(forward_speed) / maxf(cos(drift_angle), 0.5) / CarSpec.WHEEL_RADIUS * RPM
 	_limiter_time = _limiter_time + dt if rpm() > spec.redline * 0.97 else 0.0
-	if gear < CarSpec.GEARS and (road * spec.ratio(gear) > spec.redline * 0.93
+	if gear < int(spec.gears) and (road * spec.ratio(gear) > spec.redline * 0.93
 			or (_limiter_time > 0.35 and road * spec.ratio(gear + 1) > spec.redline * 0.4)):
 		shift(1)
 		_limiter_time = 0.0

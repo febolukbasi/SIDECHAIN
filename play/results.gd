@@ -21,6 +21,8 @@ func _ready() -> void:
 	if not infinite:
 		var c: Dictionary = summary.counts
 		left.add_child(Ui.label("Perfect %d    Smooth %d    Clean %d    Clips %d    Crashes %d" % [c.Perfect, c.Smooth, c.Clean, c.clips, c.crashes], 18, Color(1, 1, 1, 0.7)))
+		if not run.autopilot:
+			Garage.earn(summary.score / 1500.0)
 		var board := Scores.board_key(run.song_key, run.level, run.remix)
 		var rank := 0 if run.autopilot else Scores.add(board, {score = summary.score, accuracy = summary.accuracy, grade = summary.grade,
 			combo = summary.combo, date = Time.get_date_string_from_system()}, run.tape)

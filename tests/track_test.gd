@@ -68,7 +68,7 @@ func _drive_all(runs: Array) -> void:
 		active.append({name = "%s %s" % [runs[i][0], Track.LEVELS[runs[i][1]].name], track = track, car = car, pilot = Autopilot.new(), holder = holder,
 			at = Vector2(start, 0), inside = 0, drifting = 0, corner = 0, ticks = 0, late = 0.0, hits = 0})
 		var run: Dictionary = active[-1]
-		car.crashed.connect(func(_s: float) -> void: run.hits += 1)
+		car.crashed.connect(func(_s: float, _p: Vector3) -> void: run.hits += 1)
 	var time := -3.0
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	while time < 75.0:

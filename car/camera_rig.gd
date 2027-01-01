@@ -26,7 +26,7 @@ func _ready() -> void:
 	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.08
 	far = 3000.0
-	car.crashed.connect(func(strength: float) -> void: _shake = clampf(strength / 10.0, 0.2, 1))
+	car.crashed.connect(func(strength: float, _push: Vector3) -> void: _shake = clampf(strength / 10.0, 0.2, 1))
 	snap()
 
 

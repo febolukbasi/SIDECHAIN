@@ -34,10 +34,11 @@ func _sync() -> void:
 			continue
 		var c := Car.new()
 		c.puppet = true
+		c.build = CarBuild.from_dict(Net.players[id].build)
+		c.spec = c.build.make_spec()
 		c.visible = false
 		add_child(c)
 		var b := CarBody.new()
-		b.paint = Color.from_string(Net.players[id].paint, Color.GRAY)
 		b.headlights = false
 		c.add_child(b)
 		var tag := Label3D.new()
