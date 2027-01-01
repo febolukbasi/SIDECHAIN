@@ -17,12 +17,14 @@ static func envelope(analysis: Dictionary) -> PackedByteArray:
 static func compare(a: PackedByteArray, b: PackedByteArray) -> Dictionary:
 	if a.size() < 200 or b.size() < 200:
 		return {score = 0.0, offset = 0.0}
+	a = _soften(a)
+	b = _soften(b)
 	# A 35 second window from the middle is plenty to recognize a song.
 	var span := mini(3000, mini(a.size(), b.size()) - 1)
 	var from := (a.size() - span) / 2
 	var peaks := PackedInt32Array()
 	for i in range(from, from + span):
-		if a[i] > 40:
+		if a[i] > 14:
 			peaks.append(i)
 	var scores := PackedFloat32Array()
 	scores.resize(MAX_SHIFT * 2 + 1)
@@ -53,6 +55,14 @@ static func compare(a: PackedByteArray, b: PackedByteArray) -> Dictionary:
 	return {score = score, offset = (best - MAX_SHIFT + fine) * SongAnalyzer.FRAME}
 
 
+## Spreads each hit over its neighbors, so recordings that differ by part of a frame still line up.
+static func _soften(x: PackedByteArray) -> PackedByteArray:
+	var out := x.duplicate()
+	for i in range(2, x.size() - 2):
+		out[i] = (x[i - 2] + x[i + 2] + 2 * (x[i - 1] + x[i + 1]) + 3 * x[i]) / 9
+	return out
+
+
 ## Cosine likeness over everything both recordings have, 0..1. What doesn't overlap counts against it.
 static func _alike(a: PackedByteArray, b: PackedByteArray, shift: int) -> float:
 	var both := 0.0
@@ -62,11 +72,11 @@ static func _alike(a: PackedByteArray, b: PackedByteArray, shift: int) -> float:
 		var x := a[i]
 		var j := i + shift
 		var y := b[j] if j >= 0 and j < b.size() else 0
-		if x > 40:
+		if x > 14:
 			power_a += x * x
-		if y > 40:
+		if y > 14:
 			power_b += y * y
-		if x > 40 and y > 40:
+		if x > 14 and y > 14:
 			both += x * y
 	return both / maxf(sqrt(power_a * power_b), 1.0)
 
